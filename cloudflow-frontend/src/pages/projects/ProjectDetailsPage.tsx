@@ -35,6 +35,7 @@ import {
   Select,
 } from "@/components/common";
 import { PageHeader } from "@/components/layout";
+import { EntityAttachmentsSection } from "@/components/files/EntityAttachmentsSection";
 import { IncidentTable } from "@/components/incidents/IncidentTable";
 import { ProjectActivityTimeline } from "@/components/projects/ProjectActivityTimeline";
 import { ProjectMembers } from "@/components/projects/ProjectMembers";
@@ -94,7 +95,13 @@ import {
 } from "@/types/project.types";
 import { cn } from "@/utils/cn";
 
-type DetailTab = "overview" | "tasks" | "members" | "activity" | "incidents";
+type DetailTab =
+  | "overview"
+  | "tasks"
+  | "members"
+  | "activity"
+  | "incidents"
+  | "attachments";
 
 const TAB_ITEMS: Array<{ id: DetailTab; label: string }> = [
   { id: "overview", label: "Overview" },
@@ -102,6 +109,7 @@ const TAB_ITEMS: Array<{ id: DetailTab; label: string }> = [
   { id: "members", label: "Members" },
   { id: "activity", label: "Activity" },
   { id: "incidents", label: "Incidents" },
+  { id: "attachments", label: "Attachments" },
 ];
 
 export function ProjectDetailsPage() {
@@ -958,6 +966,14 @@ export function ProjectDetailsPage() {
                 )}
               </CardContent>
             </Card>
+          )}
+
+          {activeTab === "attachments" && (
+            <EntityAttachmentsSection
+              entityType="PROJECT"
+              entityId={project.id}
+              entityLabel={project.key}
+            />
           )}
         </div>
       )}

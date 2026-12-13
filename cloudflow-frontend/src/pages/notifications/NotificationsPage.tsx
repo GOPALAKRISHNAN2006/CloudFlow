@@ -227,7 +227,9 @@ export function NotificationsPage() {
           }
         />
 
-        {metrics && <NotificationMetricsCards metrics={metrics} />}
+        {metrics && (
+          <NotificationMetricsCards metrics={metrics} showCategoryBreakdown />
+        )}
 
         <div className="flex flex-col gap-4">
           <div

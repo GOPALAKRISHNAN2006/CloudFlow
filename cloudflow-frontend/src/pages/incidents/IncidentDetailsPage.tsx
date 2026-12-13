@@ -43,6 +43,7 @@ import { IncidentPriorityBadge } from "@/components/incidents/IncidentPriorityBa
 import { IncidentSeverityBadge } from "@/components/incidents/IncidentSeverityBadge";
 import { IncidentSlaBadge } from "@/components/incidents/IncidentSlaBadge";
 import { IncidentStatusBadge } from "@/components/incidents/IncidentStatusBadge";
+import { EntityAttachmentsSection } from "@/components/files/EntityAttachmentsSection";
 import { EscalationTimeline } from "@/components/escalations/EscalationTimeline";
 import { SlaStatusBadge } from "@/components/sla/SlaStatusBadge";
 import { UserRoleBadge } from "@/components/users/UserStatusBadges";
@@ -694,35 +695,11 @@ export function IncidentDetailsPage() {
                 </CardContent>
               </Card>
 
-              <Card>
-                <CardHeader>
-                  <CardTitle className="text-sm">Attachments Metadata</CardTitle>
-                </CardHeader>
-                <CardContent>
-                  {!incident.attachments || incident.attachments.length === 0 ? (
-                    <p className="text-xs text-ink-muted">
-                      No diagnostic attachments logged.
-                    </p>
-                  ) : (
-                    <ul className="space-y-2 text-xs">
-                      {incident.attachments.map((att) => (
-                        <li
-                          key={att.id}
-                          className="rounded border border-surface-border px-3 py-2"
-                        >
-                          <p className="font-mono font-medium text-ink-primary">
-                            {att.fileName}
-                          </p>
-                          <p className="text-2xs text-ink-muted">
-                            {att.contentType} · {Math.round(att.sizeBytes / 1024)} KB ·{" "}
-                            {att.uploadedBy}
-                          </p>
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-                </CardContent>
-              </Card>
+              <EntityAttachmentsSection
+                entityType="INCIDENT"
+                entityId={incident.id}
+                entityLabel={incident.incidentNumber}
+              />
             </div>
           )}
 

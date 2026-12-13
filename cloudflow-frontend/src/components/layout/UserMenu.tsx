@@ -1,4 +1,4 @@
-import { ChevronDown, LogOut, Settings, Shield, User } from "lucide-react";
+import { ChevronDown, FolderOpen, LogOut, Settings, Shield, User } from "lucide-react";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 
@@ -34,6 +34,12 @@ export function UserMenu() {
       label: "Profile & Preferences",
       icon: <User className="h-4 w-4" />,
       onClick: () => navigate("/settings"),
+    },
+    {
+      id: "files-library",
+      label: "Files & Attachments",
+      icon: <FolderOpen className="h-4 w-4" />,
+      onClick: () => navigate("/files"),
     },
     ...(canAccessOrganizations
       ? [

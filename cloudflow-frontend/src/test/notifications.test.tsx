@@ -204,6 +204,11 @@ describe("CloudFlow Task 12 – Notification Management", () => {
       actor1
     );
     expect(created.status).toBe("UNREAD");
+    const paged = await notificationService.listNotifications(
+      { status: "UNREAD", page: 1, pageSize: 1 },
+      actor1
+    );
+    expect(paged.items).toHaveLength(1);
     const read = await notificationService.markNotificationAsRead(created.id, actor1);
     expect(read.status).toBe("READ");
     const unread = await notificationService.markNotificationAsUnread(created.id, actor1);
@@ -430,7 +435,7 @@ describe("CloudFlow Task 12 – Notification Management", () => {
       ).toHaveTextContent(String(unreadSnapshotAfterRepeat));
     });
 
-    // Open Header dropdown and verify View all notifications + Mark all read sync
+    // Open Header dropdown and verify View all notifications + single-item Mark as read sync
     const bellTrigger = screen.getByRole("button", {
       name: /workspace notifications/i,
     });
@@ -438,6 +443,19 @@ describe("CloudFlow Task 12 – Notification Management", () => {
     expect(
       await screen.findByText(/view all notifications/i)
     ).toBeInTheDocument();
+
+    const markSingleButtons = await screen.findAllByRole("button", {
+      name: /mark ".*" as read/i,
+    });
+    expect(markSingleButtons.length).toBeGreaterThan(0);
+    fireEvent.click(markSingleButtons[0]!);
+    await waitFor(() => {
+      expect(
+        screen.getByLabelText(
+          new RegExp(`${unreadSnapshotAfterRepeat - 1} unread notifications`, "i")
+        )
+      ).toHaveTextContent(String(unreadSnapshotAfterRepeat - 1));
+    });
 
     // Verify clean listener teardown on unmount
     cleanup();

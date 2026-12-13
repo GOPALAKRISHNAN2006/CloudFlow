@@ -192,6 +192,21 @@ const NotificationPreferencesPage = lazy(() =>
     default: mod.NotificationPreferencesPage,
   }))
 );
+const FilesPage = lazy(() =>
+  import("@/pages/files").then((mod) => ({
+    default: mod.FilesPage,
+  }))
+);
+const FileUploadPage = lazy(() =>
+  import("@/pages/files").then((mod) => ({
+    default: mod.FileUploadPage,
+  }))
+);
+const FileDetailsPage = lazy(() =>
+  import("@/pages/files").then((mod) => ({
+    default: mod.FileDetailsPage,
+  }))
+);
 
 const IMPLEMENTED_MODULE_IDS = new Set([
   "dashboard",
@@ -547,6 +562,42 @@ export function App() {
               path="/notification-preferences"
               element={<NotificationPreferencesPage />}
             />
+          </Route>
+
+          {/* File & Attachment Management: Upload (ORG_ADMIN, MANAGER, EMPLOYEE) */}
+          <Route
+            element={
+              <RoleProtectedRoute
+                allowedRoles={
+                  MODULE_ROLE_ACCESS["files-upload"] ?? [
+                    ROLES.ORG_ADMIN,
+                    ROLES.MANAGER,
+                    ROLES.EMPLOYEE,
+                  ]
+                }
+              />
+            }
+          >
+            <Route path="/files/upload" element={<FileUploadPage />} />
+          </Route>
+
+          {/* File & Attachment Management: View & Details (ALL_ROLES) */}
+          <Route
+            element={
+              <RoleProtectedRoute
+                allowedRoles={
+                  MODULE_ROLE_ACCESS.files ?? [
+                    ROLES.SUPER_ADMIN,
+                    ROLES.ORG_ADMIN,
+                    ROLES.MANAGER,
+                    ROLES.EMPLOYEE,
+                  ]
+                }
+              />
+            }
+          >
+            <Route path="/files" element={<FilesPage />} />
+            <Route path="/files/:fileId" element={<FileDetailsPage />} />
           </Route>
 
           {placeholderItems.map((item) => (

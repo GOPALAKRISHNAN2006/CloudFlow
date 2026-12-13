@@ -25,6 +25,7 @@ import {
   Select,
 } from "@/components/common";
 import { PageHeader } from "@/components/layout";
+import { EntityAttachmentsSection } from "@/components/files/EntityAttachmentsSection";
 import { TaskAssignee } from "@/components/tasks/TaskAssignee";
 import { TaskCommentsSection } from "@/components/tasks/TaskCommentsSection";
 import { TaskPriorityBadge } from "@/components/tasks/TaskPriorityBadge";
@@ -61,13 +62,19 @@ import {
 import type { TransitionValidationResult } from "@/types/workflow.types";
 import { cn } from "@/utils/cn";
 
-type TaskDetailTab = "overview" | "subtasks" | "comments" | "activity";
+type TaskDetailTab =
+  | "overview"
+  | "subtasks"
+  | "comments"
+  | "activity"
+  | "attachments";
 
 const TAB_ITEMS: Array<{ id: TaskDetailTab; label: string }> = [
   { id: "overview", label: "Overview" },
   { id: "subtasks", label: "Subtasks" },
   { id: "comments", label: "Comments" },
   { id: "activity", label: "Activity" },
+  { id: "attachments", label: "Attachments" },
 ];
 
 export function TaskDetailsPage() {
@@ -525,6 +532,14 @@ export function TaskDetailsPage() {
                 )}
               </CardContent>
             </Card>
+          )}
+
+          {activeTab === "attachments" && (
+            <EntityAttachmentsSection
+              entityType="TASK"
+              entityId={task.id}
+              entityLabel={task.key}
+            />
           )}
         </div>
       )}

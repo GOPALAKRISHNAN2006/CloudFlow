@@ -1,4 +1,4 @@
-import { Bell, CheckCheck, Settings } from "lucide-react";
+import { Bell, CheckCheck, MailOpen, Settings } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 
 import { Dropdown } from "@/components/common";
@@ -148,6 +148,20 @@ export function NotificationMenu() {
                     {item.message}
                   </p>
                 </button>
+                {isUnread && (
+                  <button
+                    type="button"
+                    aria-label={`Mark "${item.title}" as read`}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      void markReadMutation.mutateAsync(item.id);
+                    }}
+                    className="mt-0.5 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded text-ink-muted hover:bg-brand-50 hover:text-brand-600"
+                    title="Mark as read"
+                  >
+                    <MailOpen className="h-3.5 w-3.5" aria-hidden="true" />
+                  </button>
+                )}
               </div>
             );
           })
