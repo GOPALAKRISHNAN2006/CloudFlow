@@ -1,0 +1,13 @@
+# Local IDE / agent hook runtime
+.github/modernize/
+
+# Environment & secrets
+.env
+.env.local
+.env.*.local
+
+# OS & editor metadata
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
