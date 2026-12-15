@@ -207,6 +207,11 @@ const FileDetailsPage = lazy(() =>
     default: mod.FileDetailsPage,
   }))
 );
+const AnalyticsPage = lazy(() =>
+  import("@/pages/analytics").then((mod) => ({
+    default: mod.AnalyticsPage,
+  }))
+);
 
 const IMPLEMENTED_MODULE_IDS = new Set([
   "dashboard",
@@ -218,6 +223,7 @@ const IMPLEMENTED_MODULE_IDS = new Set([
   "incidents",
   "sla-tracking",
   "notifications",
+  "analytics",
 ]);
 
 function RouteLoadingFallback() {
@@ -598,6 +604,17 @@ export function App() {
           >
             <Route path="/files" element={<FilesPage />} />
             <Route path="/files/:fileId" element={<FileDetailsPage />} />
+          </Route>
+
+          {/* Analytics & Reporting (role-scoped inside page & service) */}
+          <Route
+            element={
+              <RoleProtectedRoute
+                allowedRoles={MODULE_ROLE_ACCESS.analytics ?? ALL_ROLES}
+              />
+            }
+          >
+            <Route path="/analytics" element={<AnalyticsPage />} />
           </Route>
 
           {placeholderItems.map((item) => (

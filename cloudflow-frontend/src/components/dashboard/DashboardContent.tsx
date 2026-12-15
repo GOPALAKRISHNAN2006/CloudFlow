@@ -17,6 +17,7 @@ import { IncidentMetricsCards } from "@/components/incidents/IncidentMetricsCard
 import { NotificationMetricsCards } from "@/components/notifications/NotificationMetricsCards";
 import { EscalationSummaryCard } from "@/components/sla/EscalationSummaryCard";
 import { SlaMetricsCards } from "@/components/sla/SlaMetricsCards";
+import { useAnalyticsDashboard } from "@/hooks/useAnalytics";
 import { useDashboardData } from "@/hooks/useDashboardData";
 import { useAuth } from "@/hooks/useAuth";
 import { useEscalationHistory } from "@/hooks/useEscalations";
@@ -26,6 +27,7 @@ import { useSlaMetrics } from "@/hooks/useSla";
 import { useToast } from "@/hooks/useToast";
 import { DashboardLayout } from "@/layouts/DashboardLayout";
 import { ROLES, ROLE_LABELS, type UserRole } from "@/types/roles";
+import { resolveDateRangeWindow } from "@/utils/analyticsDates";
 
 const TrendChartCard = lazy(() =>
   import("@/components/dashboard/DashboardCharts").then((module) => ({
@@ -90,6 +92,18 @@ export function DashboardContent({ role }: { role: UserRole }) {
   const slaMetricsQuery = useSlaMetrics();
   const escalationHistoryQuery = useEscalationHistory({});
   const notificationMetricsQuery = useNotificationMetrics();
+  const analyticsPreviewQuery = useAnalyticsDashboard({
+    dateRange: resolveDateRangeWindow("ALL_TIME"),
+    filters: {
+      organizationId: "all",
+      projectId: "all",
+      teamId: "all",
+      taskStatus: "all",
+      taskPriority: "all",
+      incidentSeverity: "all",
+      incidentStatus: "all",
+    },
+  });
   const [searchQuery, setSearchQuery] = useState("");
   const [taskModalOpen, setTaskModalOpen] = useState(false);
   const [taskTitle, setTaskTitle] = useState("");
@@ -241,6 +255,45 @@ export function DashboardContent({ role }: { role: UserRole }) {
                 </Link>
               </div>
               <NotificationMetricsCards metrics={notificationMetricsQuery.data} />
+            </section>
+          )}
+
+          {analyticsPreviewQuery.data && (
+            <section
+              aria-label="Analytics and reporting summary"
+              className="rounded-lg border border-surface-border bg-surface-card p-4"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="space-y-0.5">
+                  <div className="flex items-center gap-2">
+                    <BarChart3
+                      className="h-4 w-4 text-brand-600"
+                      aria-hidden="true"
+                    />
+                    <h2 className="text-sm font-semibold text-ink-primary">
+                      {role === ROLES.EMPLOYEE
+                        ? "Personal Analytics Snapshot"
+                        : "Analytics & Reporting Snapshot"}
+                    </h2>
+                  </div>
+                  <p className="text-xs text-ink-secondary">
+                    {role === ROLES.EMPLOYEE
+                      ? `${analyticsPreviewQuery.data.summary.completedTasks} of ${analyticsPreviewQuery.data.summary.totalTasks} personal task(s) completed · ${analyticsPreviewQuery.data.summary.overdueTasks} overdue`
+                      : `${analyticsPreviewQuery.data.summary.totalProjects} project(s) · ${analyticsPreviewQuery.data.summary.completedTasks}/${analyticsPreviewQuery.data.summary.totalTasks} task(s) completed · SLA compliance: ${
+                          analyticsPreviewQuery.data.summary
+                            .slaCompliancePercentage !== null
+                            ? `${analyticsPreviewQuery.data.summary.slaCompliancePercentage}%`
+                            : "Unavailable"
+                        }`}
+                  </p>
+                </div>
+                <Link
+                  to="/analytics"
+                  className="text-xs font-medium text-brand-600 hover:text-brand-700"
+                >
+                  Open Analytics & Reports
+                </Link>
+              </div>
             </section>
           )}
 

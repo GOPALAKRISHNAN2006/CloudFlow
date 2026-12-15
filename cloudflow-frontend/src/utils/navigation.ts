@@ -38,7 +38,7 @@ export const MODULE_ROLE_ACCESS: Record<string, readonly UserRole[]> = {
   "notification-preferences": ALL_ROLES,
   files: ALL_ROLES,
   "files-upload": [ROLES.ORG_ADMIN, ROLES.MANAGER, ROLES.EMPLOYEE],
-  analytics: [ROLES.SUPER_ADMIN, ROLES.ORG_ADMIN, ROLES.MANAGER],
+  analytics: ALL_ROLES,
   "audit-logs": [ROLES.SUPER_ADMIN, ROLES.ORG_ADMIN],
   settings: ALL_ROLES,
 };
