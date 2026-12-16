@@ -1,4 +1,5 @@
 import { ApiClientError } from "@/api/client";
+import { recordAuditEvent } from "@/mocks/auditEvents";
 import { canViewIncident, getMockIncidentsSnapshot } from "@/mocks/incidentMock";
 import { getMockTeamsSnapshot } from "@/mocks/teamMock";
 import { getMockUsersSnapshot } from "@/mocks/userMock";
@@ -457,6 +458,27 @@ export function mockCreateEscalationPolicy(
   };
 
   escalationPoliciesStore = [created, ...escalationPoliciesStore];
+  recordAuditEvent(
+    {
+      organizationId: created.organizationId,
+      organizationName: created.organizationName,
+      action: "CREATED",
+      category: "ESCALATION",
+      entityType: "ESCALATION_POLICY",
+      entityId: created.id,
+      entityDisplayName: created.name,
+      description: `Created escalation policy "${created.name}" (${created.levels.length} levels).`,
+      severity: "MEDIUM",
+      source: "USER_ACTION",
+      metadata: { escalationPolicyId: created.id },
+    },
+    {
+      userId: actor.userId,
+      role: actor.role,
+      organizationId: actor.organizationId,
+      fullName: created.createdByName,
+    }
+  );
   return clonePolicy(created);
 }
 
@@ -493,6 +515,27 @@ export function mockUpdateEscalationPolicy(
 
   escalationPoliciesStore = escalationPoliciesStore.map((p) =>
     p.id === id ? updated : p
+  );
+  recordAuditEvent(
+    {
+      organizationId: updated.organizationId,
+      organizationName: updated.organizationName,
+      action: "CONFIGURATION_CHANGED",
+      category: "ESCALATION",
+      entityType: "ESCALATION_POLICY",
+      entityId: updated.id,
+      entityDisplayName: updated.name,
+      description: `Updated escalation policy "${updated.name}".`,
+      severity: "MEDIUM",
+      source: "USER_ACTION",
+      metadata: { escalationPolicyId: updated.id },
+    },
+    {
+      userId: actor.userId,
+      role: actor.role,
+      organizationId: actor.organizationId,
+      fullName: actor.fullName ?? "Organization Admin",
+    }
   );
   return clonePolicy(updated);
 }

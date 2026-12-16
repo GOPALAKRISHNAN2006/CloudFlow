@@ -1,4 +1,5 @@
 import { ApiClientError } from "@/api/client";
+import { recordAuditEvent } from "@/mocks/auditEvents";
 import { canViewIncident, getMockIncidentsSnapshot } from "@/mocks/incidentMock";
 import {
   canEditProject,
@@ -1114,6 +1115,37 @@ export function mockUploadFileMetadata(
   };
 
   filesStore = [created, ...filesStore];
+  recordAuditEvent(
+    {
+      organizationId: created.organizationId,
+      organizationName: created.organizationName,
+      action: "UPLOADED",
+      category: "FILE",
+      entityType: "FILE",
+      entityId: created.id,
+      entityDisplayName: created.displayName,
+      description: `Uploaded simulated file metadata "${created.displayName}" (${created.category}).`,
+      severity: "INFO",
+      source: "USER_ACTION",
+      metadata: {
+        category: created.category,
+        visibility: created.visibility,
+        relatedEntityType: created.relatedEntityType,
+        ...(created.relatedEntityType === "PROJECT" && created.relatedEntityId !== null
+          ? { projectId: created.relatedEntityId }
+          : {}),
+        ...(created.relatedEntityType === "INCIDENT" && created.relatedEntityId !== null
+          ? { incidentId: created.relatedEntityId }
+          : {}),
+      },
+    },
+    {
+      userId: actor.userId,
+      role: actor.role,
+      organizationId: actor.organizationId,
+      fullName: created.uploadedByName,
+    }
+  );
   return cloneFile(created);
 }
 
@@ -1157,6 +1189,45 @@ export function mockUpdateFile(
   };
 
   filesStore = filesStore.map((f) => (f.id === id ? updated : f));
+  const updaterName =
+    getMockUsersSnapshot().find((u) => u.id === actor.userId)?.fullName ??
+    actor.fullName ??
+    "Workspace Member";
+  recordAuditEvent(
+    {
+      organizationId: updated.organizationId,
+      organizationName: updated.organizationName,
+      action: "UPDATED",
+      category: "FILE",
+      entityType: "FILE",
+      entityId: updated.id,
+      entityDisplayName: updated.displayName,
+      description: `Updated file metadata for "${updated.displayName}".`,
+      severity: existing.visibility !== updated.visibility ? "LOW" : "INFO",
+      source: "USER_ACTION",
+      changes: [
+        ...(existing.displayName !== updated.displayName
+          ? [{ field: "displayName", before: existing.displayName, after: updated.displayName }]
+          : []),
+        ...(existing.visibility !== updated.visibility
+          ? [{ field: "visibility", before: existing.visibility, after: updated.visibility }]
+          : []),
+      ],
+      metadata: {
+        category: updated.category,
+        visibility: updated.visibility,
+        ...(updated.relatedEntityType === "PROJECT" && updated.relatedEntityId !== null
+          ? { projectId: updated.relatedEntityId }
+          : {}),
+      },
+    },
+    {
+      userId: actor.userId,
+      role: actor.role,
+      organizationId: actor.organizationId,
+      fullName: updaterName,
+    }
+  );
   return cloneFile(updated);
 }
 
@@ -1191,6 +1262,37 @@ export function mockDeleteFile(
   }
   revokePreviewIfPresent(existing.localPreviewUrl);
   filesStore = filesStore.filter((f) => f.id !== id);
+  const deleterName =
+    getMockUsersSnapshot().find((u) => u.id === actor.userId)?.fullName ??
+    actor.fullName ??
+    "Workspace Member";
+  recordAuditEvent(
+    {
+      organizationId: existing.organizationId,
+      organizationName: existing.organizationName,
+      action: "DELETED",
+      category: "FILE",
+      entityType: "FILE",
+      entityId: existing.id,
+      entityDisplayName: existing.displayName,
+      description: `Deleted file metadata "${existing.displayName}" from local mock library.`,
+      severity: "MEDIUM",
+      source: "USER_ACTION",
+      metadata: {
+        category: existing.category,
+        relatedEntityType: existing.relatedEntityType,
+        ...(existing.relatedEntityType === "PROJECT" && existing.relatedEntityId !== null
+          ? { projectId: existing.relatedEntityId }
+          : {}),
+      },
+    },
+    {
+      userId: actor.userId,
+      role: actor.role,
+      organizationId: actor.organizationId,
+      fullName: deleterName,
+    }
+  );
   return { deletedId: id };
 }
 

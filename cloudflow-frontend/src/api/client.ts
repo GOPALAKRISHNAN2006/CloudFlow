@@ -46,8 +46,8 @@ export function registerAuthInterceptorHandlers(
 
 function isMatchingPath(url: string | undefined, paths: readonly string[]): boolean {
   if (!url) return false;
-  const normalized = url.split("?")[0] ?? "";
-  return paths.some((path) => normalized.endsWith(path));
+  const pathname = (url.split("?")[0]?.split("#")[0] ?? "").replace(/\/+$/, "");
+  return paths.some((path) => pathname === path || pathname.endsWith(path));
 }
 
 function formatFieldName(rawLoc: unknown): string | null {

@@ -1,4 +1,5 @@
 import { ApiClientError } from "@/api/client";
+import { recordAuditEvent } from "@/mocks/auditEvents";
 import { getMockOrganizationSnapshot } from "@/mocks/organizationMock";
 import { getMockUsersSnapshot, type UserActorContext } from "@/mocks/userMock";
 import type { PaginatedResult } from "@/types/organization.types";
@@ -299,6 +300,27 @@ export function mockCreateTeam(
   };
 
   teamsStore = [created, ...teamsStore];
+  recordAuditEvent(
+    {
+      organizationId: created.organizationId,
+      organizationName: created.organizationName,
+      action: "CREATED",
+      category: "TEAM_MANAGEMENT",
+      entityType: "TEAM",
+      entityId: created.id,
+      entityDisplayName: created.name,
+      description: `Created team "${created.name}" led by ${created.managerName}.`,
+      severity: "INFO",
+      source: "USER_ACTION",
+      metadata: { teamId: created.id, memberCount: created.members.length },
+    },
+    {
+      userId: actor.userId ?? null,
+      role: actor.role,
+      organizationId: actor.organizationId,
+      fullName: actor.fullName ?? "Workspace Administrator",
+    }
+  );
   return { ...created, members: created.members.map((m) => ({ ...m })) };
 }
 
@@ -340,6 +362,27 @@ export function mockUpdateTeam(
   };
 
   teamsStore = teamsStore.map((t) => (t.id === id ? updated : t));
+  recordAuditEvent(
+    {
+      organizationId: updated.organizationId,
+      organizationName: updated.organizationName,
+      action: "UPDATED",
+      category: "TEAM_MANAGEMENT",
+      entityType: "TEAM",
+      entityId: updated.id,
+      entityDisplayName: updated.name,
+      description: `Updated team "${updated.name}" (${updated.members.length} members).`,
+      severity: "INFO",
+      source: "USER_ACTION",
+      metadata: { teamId: updated.id, managerId: updated.managerId },
+    },
+    {
+      userId: actor.userId ?? null,
+      role: actor.role,
+      organizationId: actor.organizationId,
+      fullName: actor.fullName ?? "Workspace Administrator",
+    }
+  );
   return { ...updated, members: updated.members.map((m) => ({ ...m })) };
 }
 
@@ -356,6 +399,34 @@ export function mockAssignTeamMembers(
   );
   const updated: Team = { ...existing, managerName, members };
   teamsStore = teamsStore.map((t) => (t.id === teamId ? updated : t));
+  recordAuditEvent(
+    {
+      organizationId: updated.organizationId,
+      organizationName: updated.organizationName,
+      action: "ASSIGNED",
+      category: "TEAM_MANAGEMENT",
+      entityType: "TEAM",
+      entityId: updated.id,
+      entityDisplayName: updated.name,
+      description: `Assigned ${updated.members.length} members to team "${updated.name}".`,
+      severity: "INFO",
+      source: "USER_ACTION",
+      changes: [
+        {
+          field: "memberCount",
+          before: existing.members.length,
+          after: updated.members.length,
+        },
+      ],
+      metadata: { teamId: updated.id },
+    },
+    {
+      userId: actor.userId ?? null,
+      role: actor.role,
+      organizationId: actor.organizationId,
+      fullName: actor.fullName ?? "Workspace Administrator",
+    }
+  );
   return { ...updated, members: updated.members.map((m) => ({ ...m })) };
 }
 
@@ -378,5 +449,26 @@ export function mockRemoveTeamMember(
     members: existing.members.filter((m) => m.userId !== userId),
   };
   teamsStore = teamsStore.map((t) => (t.id === teamId ? updated : t));
+  recordAuditEvent(
+    {
+      organizationId: updated.organizationId,
+      organizationName: updated.organizationName,
+      action: "DELETED",
+      category: "TEAM_MANAGEMENT",
+      entityType: "TEAM",
+      entityId: updated.id,
+      entityDisplayName: updated.name,
+      description: `Removed member #${userId} from team "${updated.name}".`,
+      severity: "LOW",
+      source: "USER_ACTION",
+      metadata: { teamId: updated.id, removedUserId: userId },
+    },
+    {
+      userId: actor.userId ?? null,
+      role: actor.role,
+      organizationId: actor.organizationId,
+      fullName: actor.fullName ?? "Workspace Administrator",
+    }
+  );
   return { ...updated, members: updated.members.map((m) => ({ ...m })) };
 }

@@ -1,4 +1,5 @@
 import { ApiClientError } from "@/api/client";
+import { recordAuditEvent } from "@/mocks/auditEvents";
 import { getMockOrganizationSnapshot } from "@/mocks/organizationMock";
 import type { PaginatedResult } from "@/types/organization.types";
 import { ROLES, type UserRole } from "@/types/roles";
@@ -11,8 +12,10 @@ import type {
 } from "@/types/user.types";
 
 export interface UserActorContext {
+  userId?: number | null;
   role: UserRole | null;
   organizationId: number | null;
+  fullName?: string | null;
 }
 
 const SEED_USERS: ManagedUser[] = [
@@ -286,6 +289,28 @@ export function mockInviteUser(
   };
 
   usersStore = [created, ...usersStore];
+  recordAuditEvent(
+    {
+      organizationId: created.organizationId,
+      organizationName: created.organizationName,
+      action: "INVITED",
+      category: "USER_MANAGEMENT",
+      entityType: "USER",
+      entityId: created.id,
+      entityDisplayName: created.fullName,
+      description: `Invited ${created.fullName} as ${created.role}.`,
+      severity: "LOW",
+      source: "USER_ACTION",
+      changes: [{ field: "role", before: null, after: created.role }],
+      metadata: { targetUserId: created.id, assignedRole: created.role },
+    },
+    {
+      userId: actor.userId ?? null,
+      role: actor.role,
+      organizationId: actor.organizationId,
+      fullName: actor.fullName ?? "Workspace Administrator",
+    }
+  );
   return { ...created };
 }
 
@@ -336,6 +361,38 @@ export function mockUpdateUser(
   };
 
   usersStore = usersStore.map((u) => (u.id === id ? updated : u));
+  const roleChanged = existing.role !== updated.role;
+  recordAuditEvent(
+    {
+      organizationId: updated.organizationId,
+      organizationName: updated.organizationName,
+      action: roleChanged ? "ROLE_CHANGED" : "UPDATED",
+      category: "USER_MANAGEMENT",
+      entityType: "USER",
+      entityId: updated.id,
+      entityDisplayName: updated.fullName,
+      description: roleChanged
+        ? `Changed role for ${updated.fullName} from ${existing.role} to ${updated.role}.`
+        : `Updated account profile for ${updated.fullName}.`,
+      severity: roleChanged ? "HIGH" : "LOW",
+      source: "USER_ACTION",
+      changes: [
+        ...(roleChanged
+          ? [{ field: "role", before: existing.role, after: updated.role }]
+          : []),
+        ...(existing.teamId !== updated.teamId
+          ? [{ field: "teamId", before: existing.teamId, after: updated.teamId }]
+          : []),
+      ],
+      metadata: { targetUserId: updated.id },
+    },
+    {
+      userId: actor.userId ?? null,
+      role: actor.role,
+      organizationId: actor.organizationId,
+      fullName: actor.fullName ?? "Workspace Administrator",
+    }
+  );
   return { ...updated };
 }
 
@@ -355,5 +412,33 @@ export function mockUpdateUserStatus(
   const existing = mockGetUserById(id, actor);
   const updated: ManagedUser = { ...existing, accountStatus };
   usersStore = usersStore.map((u) => (u.id === id ? updated : u));
+  recordAuditEvent(
+    {
+      organizationId: updated.organizationId,
+      organizationName: updated.organizationName,
+      action: "STATUS_CHANGED",
+      category: "USER_MANAGEMENT",
+      entityType: "USER",
+      entityId: updated.id,
+      entityDisplayName: updated.fullName,
+      description: `Changed ${updated.fullName} account status from ${existing.accountStatus} to ${accountStatus}.`,
+      severity: accountStatus === "Inactive" ? "HIGH" : "MEDIUM",
+      source: "USER_ACTION",
+      changes: [
+        {
+          field: "accountStatus",
+          before: existing.accountStatus,
+          after: accountStatus,
+        },
+      ],
+      metadata: { targetUserId: updated.id },
+    },
+    {
+      userId: actor.userId ?? null,
+      role: actor.role,
+      organizationId: actor.organizationId,
+      fullName: actor.fullName ?? "Workspace Administrator",
+    }
+  );
   return { ...updated };
 }

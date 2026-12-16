@@ -1,4 +1,5 @@
 import { ApiClientError } from "@/api/client";
+import { recordAuditEvent } from "@/mocks/auditEvents";
 import { generateMockNotification } from "@/mocks/notificationMock";
 import {
   canEditProject,
@@ -838,6 +839,31 @@ export function mockCreateTask(
   };
 
   tasksStore = [created, ...tasksStore];
+  recordAuditEvent(
+    {
+      organizationId: created.organizationId,
+      action: "CREATED",
+      category: "TASK",
+      entityType: "TASK",
+      entityId: created.id,
+      entityDisplayName: `${created.key} · ${created.title}`,
+      description: `Created task ${created.key} under ${created.projectKey}.`,
+      severity: "INFO",
+      source: "USER_ACTION",
+      changes: [{ field: "status", before: null, after: created.status }],
+      metadata: {
+        projectId: created.projectId,
+        teamId: created.teamId,
+        assigneeId: created.assigneeId,
+      },
+    },
+    {
+      userId: actor.userId,
+      role: actor.role,
+      organizationId: actor.organizationId,
+      fullName: actor.fullName ?? reporter.fullName,
+    }
+  );
   if (created.assigneeId !== null) {
     generateMockNotification({
       organizationId: created.organizationId,
@@ -971,6 +997,49 @@ export function mockUpdateTask(
   };
 
   tasksStore = tasksStore.map((t) => (t.id === id ? updated : t));
+  recordAuditEvent(
+    {
+      organizationId: updated.organizationId,
+      action:
+        updated.assigneeId !== existing.assigneeId
+          ? "ASSIGNED"
+          : updated.status !== existing.status
+            ? "STATUS_CHANGED"
+            : "UPDATED",
+      category: "TASK",
+      entityType: "TASK",
+      entityId: updated.id,
+      entityDisplayName: `${updated.key} · ${updated.title}`,
+      description: `Updated task ${updated.key} (${updated.status}, ${updated.priority}).`,
+      severity: "INFO",
+      source: "USER_ACTION",
+      changes: [
+        ...(existing.status !== updated.status
+          ? [{ field: "status", before: existing.status, after: updated.status }]
+          : []),
+        ...(existing.assigneeName !== updated.assigneeName
+          ? [
+              {
+                field: "assigneeName",
+                before: existing.assigneeName,
+                after: updated.assigneeName,
+              },
+            ]
+          : []),
+      ],
+      metadata: {
+        projectId: updated.projectId,
+        teamId: updated.teamId,
+        assigneeId: updated.assigneeId,
+      },
+    },
+    {
+      userId: actor.userId,
+      role: actor.role,
+      organizationId: actor.organizationId,
+      fullName: actorLabel,
+    }
+  );
   if (updated.assigneeId !== null && updated.assigneeId !== existing.assigneeId) {
     generateMockNotification({
       organizationId: updated.organizationId,
@@ -1046,6 +1115,33 @@ export function mockUpdateTaskStatus(
 
   tasksStore = tasksStore.map((t) => (t.id === id ? updated : t));
   if (existing.status !== nextStatus) {
+    recordAuditEvent(
+      {
+        organizationId: updated.organizationId,
+        action: "STATUS_CHANGED",
+        category: "TASK",
+        entityType: "TASK",
+        entityId: updated.id,
+        entityDisplayName: `${updated.key} · ${updated.title}`,
+        description: `Transitioned task ${updated.key} from ${existing.status} to ${nextStatus}.`,
+        severity: "INFO",
+        source: "USER_ACTION",
+        changes: [
+          { field: "status", before: existing.status, after: nextStatus },
+        ],
+        metadata: {
+          projectId: updated.projectId,
+          teamId: updated.teamId,
+          assigneeId: updated.assigneeId,
+        },
+      },
+      {
+        userId: actor.userId,
+        role: actor.role,
+        organizationId: actor.organizationId,
+        fullName: actor.fullName ?? "Workspace Member",
+      }
+    );
     const recipients = new Set<number>([updated.reporterId]);
     if (updated.assigneeId !== null) recipients.add(updated.assigneeId);
     const isWorkflowStage = nextStatus === "IN_REVIEW" || nextStatus === "DONE";
@@ -1080,6 +1176,29 @@ export function mockDeleteTask(id: number, actor: TaskActorContext): void {
     });
   }
   tasksStore = tasksStore.filter((t) => t.id !== id);
+  recordAuditEvent(
+    {
+      organizationId: existing.organizationId,
+      action: "DELETED",
+      category: "TASK",
+      entityType: "TASK",
+      entityId: existing.id,
+      entityDisplayName: `${existing.key} · ${existing.title}`,
+      description: `Deleted task ${existing.key} from ${existing.projectKey}.`,
+      severity: "MEDIUM",
+      source: "USER_ACTION",
+      metadata: {
+        projectId: existing.projectId,
+        teamId: existing.teamId,
+      },
+    },
+    {
+      userId: actor.userId,
+      role: actor.role,
+      organizationId: actor.organizationId,
+      fullName: actor.fullName ?? "Workspace Lead",
+    }
+  );
 }
 
 export function mockAddSubtask(

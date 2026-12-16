@@ -35,6 +35,7 @@ import {
   Select,
 } from "@/components/common";
 import { PageHeader } from "@/components/layout";
+import { EntityAuditTimeline } from "@/components/audit/EntityAuditTimeline";
 import { EntityAttachmentsSection } from "@/components/files/EntityAttachmentsSection";
 import { IncidentTable } from "@/components/incidents/IncidentTable";
 import { ProjectActivityTimeline } from "@/components/projects/ProjectActivityTimeline";
@@ -887,10 +888,18 @@ export function ProjectDetailsPage() {
           )}
 
           {activeTab === "activity" && (
-            <ProjectActivityTimeline
-              activities={project.activities}
-              projectKey={project.key}
-            />
+            <div className="space-y-6">
+              <ProjectActivityTimeline
+                activities={project.activities}
+                projectKey={project.key}
+              />
+              <EntityAuditTimeline
+                entityType="PROJECT"
+                entityId={project.id}
+                title={`Audit Trail · ${project.key}`}
+                description="Role-scoped configuration, status, and membership audit events for this project."
+              />
+            </div>
           )}
 
           {activeTab === "incidents" && (

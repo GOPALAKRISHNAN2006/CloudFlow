@@ -1,4 +1,5 @@
 import { ApiClientError } from "@/api/client";
+import { recordAuditEvent } from "@/mocks/auditEvents";
 import { generateMockNotification } from "@/mocks/notificationMock";
 import { getMockOrganizationSnapshot } from "@/mocks/organizationMock";
 import { getMockTeamsSnapshot } from "@/mocks/teamMock";
@@ -844,6 +845,35 @@ export function mockCreateProject(
   };
 
   projectsStore = [created, ...projectsStore];
+  const actorName =
+    getMockUsersSnapshot().find((u) => u.id === actor.userId)?.fullName ??
+    owner.fullName;
+  recordAuditEvent(
+    {
+      organizationId: created.organizationId,
+      organizationName: created.organizationName,
+      action: "CREATED",
+      category: "PROJECT",
+      entityType: "PROJECT",
+      entityId: created.id,
+      entityDisplayName: `${created.key} · ${created.name}`,
+      description: `Created project ${created.key} (${created.name}) assigned to ${created.teamName}.`,
+      severity: "INFO",
+      source: "USER_ACTION",
+      changes: [{ field: "status", before: null, after: created.status }],
+      metadata: {
+        projectId: created.id,
+        projectKey: created.key,
+        teamId: created.teamId,
+      },
+    },
+    {
+      userId: actor.userId,
+      role: actor.role,
+      organizationId: actor.organizationId,
+      fullName: actorName,
+    }
+  );
   return cloneProject(created);
 }
 
@@ -938,6 +968,42 @@ export function mockUpdateProject(
   };
 
   projectsStore = projectsStore.map((p) => (p.id === id ? updated : p));
+  const actorName =
+    getMockUsersSnapshot().find((u) => u.id === actor.userId)?.fullName ??
+    "Project Lead";
+  recordAuditEvent(
+    {
+      organizationId: updated.organizationId,
+      organizationName: updated.organizationName,
+      action: "UPDATED",
+      category: "PROJECT",
+      entityType: "PROJECT",
+      entityId: updated.id,
+      entityDisplayName: `${updated.key} · ${updated.name}`,
+      description: `Updated project ${updated.key} (${updated.status}, ${updated.priority}).`,
+      severity: "LOW",
+      source: "USER_ACTION",
+      changes: [
+        ...(existing.status !== updated.status
+          ? [{ field: "status", before: existing.status, after: updated.status }]
+          : []),
+        ...(existing.priority !== updated.priority
+          ? [{ field: "priority", before: existing.priority, after: updated.priority }]
+          : []),
+      ],
+      metadata: {
+        projectId: updated.id,
+        projectKey: updated.key,
+        teamId: updated.teamId,
+      },
+    },
+    {
+      userId: actor.userId,
+      role: actor.role,
+      organizationId: actor.organizationId,
+      fullName: actorName,
+    }
+  );
   generateMockNotification({
     organizationId: updated.organizationId,
     recipientUserId: updated.ownerId,
@@ -990,6 +1056,37 @@ export function mockUpdateProjectStatus(
   };
 
   projectsStore = projectsStore.map((p) => (p.id === id ? updated : p));
+  const actorName =
+    getMockUsersSnapshot().find((u) => u.id === actor.userId)?.fullName ??
+    "Workspace Admin";
+  if (existing.status !== status) {
+    recordAuditEvent(
+      {
+        organizationId: updated.organizationId,
+        organizationName: updated.organizationName,
+        action: status === "ARCHIVED" ? "ARCHIVED" : "STATUS_CHANGED",
+        category: "PROJECT",
+        entityType: "PROJECT",
+        entityId: updated.id,
+        entityDisplayName: `${updated.key} · ${updated.name}`,
+        description: `Transitioned ${updated.key} status from ${existing.status} to ${status}.`,
+        severity: status === "ARCHIVED" ? "MEDIUM" : "LOW",
+        source: "USER_ACTION",
+        changes: [{ field: "status", before: existing.status, after: status }],
+        metadata: {
+          projectId: updated.id,
+          projectKey: updated.key,
+          teamId: updated.teamId,
+        },
+      },
+      {
+        userId: actor.userId,
+        role: actor.role,
+        organizationId: actor.organizationId,
+        fullName: actorName,
+      }
+    );
+  }
   generateMockNotification({
     organizationId: updated.organizationId,
     recipientUserId: updated.ownerId,
@@ -1076,6 +1173,34 @@ export function mockAddProjectMember(
   };
 
   projectsStore = projectsStore.map((p) => (p.id === projectId ? updated : p));
+  const actorName =
+    getMockUsersSnapshot().find((u) => u.id === actor.userId)?.fullName ??
+    "Project Admin";
+  recordAuditEvent(
+    {
+      organizationId: updated.organizationId,
+      organizationName: updated.organizationName,
+      action: "ASSIGNED",
+      category: "PROJECT",
+      entityType: "PROJECT",
+      entityId: updated.id,
+      entityDisplayName: `${updated.key} · ${updated.name}`,
+      description: `Added ${user.fullName} to project ${updated.key} as ${payload.projectRole}.`,
+      severity: "INFO",
+      source: "USER_ACTION",
+      metadata: {
+        projectId: updated.id,
+        teamId: updated.teamId,
+        targetUserId: user.id,
+      },
+    },
+    {
+      userId: actor.userId,
+      role: actor.role,
+      organizationId: actor.organizationId,
+      fullName: actorName,
+    }
+  );
   generateMockNotification({
     organizationId: updated.organizationId,
     recipientUserId: user.id,

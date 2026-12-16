@@ -25,6 +25,7 @@ import {
   Select,
 } from "@/components/common";
 import { PageHeader } from "@/components/layout";
+import { EntityAuditTimeline } from "@/components/audit/EntityAuditTimeline";
 import { EntityAttachmentsSection } from "@/components/files/EntityAttachmentsSection";
 import { TaskAssignee } from "@/components/tasks/TaskAssignee";
 import { TaskCommentsSection } from "@/components/tasks/TaskCommentsSection";
@@ -491,47 +492,56 @@ export function TaskDetailsPage() {
           )}
 
           {activeTab === "activity" && (
-            <Card>
-              <CardHeader>
-                <CardTitle>Activity Timeline</CardTitle>
-                <CardDescription>
-                  Chronological mock activity audit for {task.key}.
-                </CardDescription>
-              </CardHeader>
-              <CardContent>
-                {task.activities.length === 0 ? (
-                  <EmptyState
-                    icon={<Clock className="h-5 w-5" />}
-                    title="No activity recorded"
-                    description="Status updates, assignee changes, and comments appear here."
-                  />
-                ) : (
-                  <ol className="space-y-4">
-                    {task.activities.map((item) => (
-                      <li
-                        key={item.id}
-                        className="flex items-start justify-between gap-4 border-b border-surface-border pb-3 last:border-b-0 last:pb-0"
-                      >
-                        <div>
-                          <p className="text-sm font-medium text-ink-primary">
-                            {item.action} ·{" "}
-                            <span className="font-normal text-ink-secondary">
-                              {item.actorName}
-                            </span>
-                          </p>
-                          <p className="mt-0.5 text-xs text-ink-secondary">
-                            {item.detail}
-                          </p>
-                        </div>
-                        <span className="shrink-0 text-xs text-ink-muted">
-                          {item.timestamp}
-                        </span>
-                      </li>
-                    ))}
-                  </ol>
-                )}
-              </CardContent>
-            </Card>
+            <div className="space-y-6">
+              <Card>
+                <CardHeader>
+                  <CardTitle>Activity Timeline</CardTitle>
+                  <CardDescription>
+                    Chronological mock activity audit for {task.key}.
+                  </CardDescription>
+                </CardHeader>
+                <CardContent>
+                  {task.activities.length === 0 ? (
+                    <EmptyState
+                      icon={<Clock className="h-5 w-5" />}
+                      title="No activity recorded"
+                      description="Status updates, assignee changes, and comments appear here."
+                    />
+                  ) : (
+                    <ol className="space-y-4">
+                      {task.activities.map((item) => (
+                        <li
+                          key={item.id}
+                          className="flex items-start justify-between gap-4 border-b border-surface-border pb-3 last:border-b-0 last:pb-0"
+                        >
+                          <div>
+                            <p className="text-sm font-medium text-ink-primary">
+                              {item.action} ·{" "}
+                              <span className="font-normal text-ink-secondary">
+                                {item.actorName}
+                              </span>
+                            </p>
+                            <p className="mt-0.5 text-xs text-ink-secondary">
+                              {item.detail}
+                            </p>
+                          </div>
+                          <span className="shrink-0 text-xs text-ink-muted">
+                            {item.timestamp}
+                          </span>
+                        </li>
+                      ))}
+                    </ol>
+                  )}
+                </CardContent>
+              </Card>
+
+              <EntityAuditTimeline
+                entityType="TASK"
+                entityId={task.id}
+                title={`Audit Trail · ${task.key}`}
+                description="Role-scoped task creation, assignment, and workflow transition events."
+              />
+            </div>
           )}
 
           {activeTab === "attachments" && (

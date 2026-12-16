@@ -15,6 +15,7 @@ import {
   LoadingIndicator,
 } from "@/components/common";
 import { PageHeader } from "@/components/layout";
+import { EntityAuditTimeline } from "@/components/audit/EntityAuditTimeline";
 import { EditUserModal } from "@/components/users/EditUserModal";
 import {
   AccountStatusBadge,
@@ -224,6 +225,16 @@ export function UserDetailsPage() {
               await updateMutation.mutateAsync(payload);
             }}
           />
+
+          {canManageUsers && (
+            <EntityAuditTimeline
+              entityType="USER"
+              entityId={targetUser.id}
+              mode="actor"
+              title="Recent Account Audit Activity"
+              description="Audit trail of workspace actions initiated by this account."
+            />
+          )}
 
           <ConfirmDialog
             open={confirmStatus}

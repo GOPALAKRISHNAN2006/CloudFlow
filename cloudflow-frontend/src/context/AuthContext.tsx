@@ -11,10 +11,11 @@ import {
 
 import { registerAuthInterceptorHandlers } from "@/api/client";
 import { clearAccessToken, setAccessToken } from "@/api/tokenStore";
+import { recordAuditEvent } from "@/mocks/auditEvents";
 import { authService } from "@/services/auth.service";
 import type { AuthSessionData, AuthUser, LoginPayload } from "@/types/auth.types";
 import type { AuthContextValue, AuthStatus } from "@/types/auth-context.types";
-import { normalizeUserRole } from "@/types/roles";
+import { normalizeUserRole, ROLES } from "@/types/roles";
 
 export const AuthContext = createContext<AuthContextValue | null>(null);
 
@@ -113,29 +114,100 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const login = useCallback(
     async (payload: LoginPayload): Promise<AuthSessionData> => {
-      const session = await authService.login(payload);
-      setAccessToken(session.access_token);
-      setAccessTokenState(session.access_token);
-      setUser(session.user);
-      setStatus("authenticated");
-      return session;
+      try {
+        const session = await authService.login(payload);
+        setAccessToken(session.access_token);
+        setAccessTokenState(session.access_token);
+        setUser(session.user);
+        setStatus("authenticated");
+        const normalizedRole = normalizeUserRole(session.user.role) ?? ROLES.EMPLOYEE;
+        recordAuditEvent(
+          {
+            organizationId: session.user.organization_id,
+            organizationName: session.user.organization_name ?? undefined,
+            action: "LOGIN",
+            category: "AUTHENTICATION",
+            entityType: "AUTH_SESSION",
+            entityId: `user-${session.user.id}`,
+            entityDisplayName: `${session.user.full_name} Session`,
+            description: `${session.user.full_name} signed in to workspace.`,
+            severity: "INFO",
+            source: "USER_ACTION",
+            metadata: { authMethod: "password" },
+          },
+          {
+            userId: session.user.id,
+            role: normalizedRole,
+            organizationId: session.user.organization_id,
+            fullName: session.user.full_name,
+          }
+        );
+        return session;
+      } catch (err) {
+        recordAuditEvent(
+          {
+            organizationId: null,
+            organizationName: "Platform",
+            action: "LOGIN_FAILED",
+            category: "AUTHENTICATION",
+            entityType: "AUTH_SESSION",
+            entityId: "failed-login",
+            entityDisplayName: `Failed Sign-In (${payload.email.trim().toLowerCase()})`,
+            description: "Sign-in attempt failed authentication validation.",
+            severity: "HIGH",
+            source: "SYSTEM",
+            systemActorName: "Authentication Gateway",
+            metadata: {
+              attemptedEmailDomain:
+                payload.email.includes("@") ? payload.email.split("@")[1] : "unknown",
+            },
+          },
+          { userId: null, role: null, organizationId: null }
+        );
+        throw err;
+      }
     },
     []
   );
 
   const logout = useCallback(async (): Promise<void> => {
+    const previousUser = user;
     try {
       await authService.logout();
     } catch {
       // Clear local session state even if backend logout request fails.
     } finally {
+      if (previousUser) {
+        const normalizedRole =
+          normalizeUserRole(previousUser.role) ?? ROLES.EMPLOYEE;
+        recordAuditEvent(
+          {
+            organizationId: previousUser.organization_id,
+            organizationName: previousUser.organization_name ?? undefined,
+            action: "LOGOUT",
+            category: "AUTHENTICATION",
+            entityType: "AUTH_SESSION",
+            entityId: `user-${previousUser.id}`,
+            entityDisplayName: `${previousUser.full_name} Session`,
+            description: `${previousUser.full_name} signed out of workspace.`,
+            severity: "INFO",
+            source: "USER_ACTION",
+          },
+          {
+            userId: previousUser.id,
+            role: normalizedRole,
+            organizationId: previousUser.organization_id,
+            fullName: previousUser.full_name,
+          }
+        );
+      }
       clearAccessToken();
       setAccessTokenState(null);
       setUser(null);
       setStatus("unauthenticated");
       queryClient.clear();
     }
-  }, [queryClient]);
+  }, [queryClient, user]);
 
   const clearSessionExpired = useCallback(() => {
     setStatus((prev) =>

@@ -1,4 +1,5 @@
 import { ApiClientError } from "@/api/client";
+import { recordAuditEvent } from "@/mocks/auditEvents";
 import { emitNotificationEvent } from "@/mocks/notificationEvents";
 import { getMockUsersSnapshot } from "@/mocks/userMock";
 import type {
@@ -1094,6 +1095,37 @@ export function mockUpdateNotificationPreferences(
     recipientUserId: userId,
     timestamp: nowIso,
   });
+  recordAuditEvent(
+    {
+      organizationId: actor.organizationId,
+      action: "CONFIGURATION_CHANGED",
+      category: "NOTIFICATION",
+      entityType: "NOTIFICATION_PREFERENCES",
+      entityId: userId,
+      entityDisplayName: `${actor.fullName ?? `User #${userId}`} Notification Preferences`,
+      description: "Updated in-app notification preferences.",
+      severity: "INFO",
+      source: "USER_ACTION",
+      changes: [
+        {
+          field: "inAppEnabled",
+          before: null,
+          after: updates.inAppEnabled,
+        },
+        {
+          field: "highPriorityOnly",
+          before: null,
+          after: updates.highPriorityOnly,
+        },
+      ],
+    },
+    {
+      userId: actor.userId,
+      role: actor.role,
+      organizationId: actor.organizationId,
+      fullName: actor.fullName,
+    }
+  );
   return clonePreferences(next);
 }
 

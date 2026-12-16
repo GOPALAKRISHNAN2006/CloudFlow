@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import { keepPreviousData, useMutation, useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 
 import { useAuth } from "@/hooks/useAuth";
 import { analyticsService } from "@/services/analytics.service";
@@ -62,7 +62,14 @@ export function useAnalyticsDashboard(params: AnalyticsQueryParams) {
     queryKey: analyticsKeys.dashboard(actor, params),
     queryFn: () => analyticsService.getAnalyticsDashboard(params, actor),
     enabled: actor.role !== null,
-    placeholderData: keepPreviousData,
+    placeholderData: (previousData) => {
+      if (!previousData) return undefined;
+      const sameActorAndOrg =
+        previousData.actorScope.role === actor.role &&
+        previousData.actorScope.organizationId === actor.organizationId &&
+        previousData.actorScope.userId === actor.userId;
+      return sameActorAndOrg ? previousData : undefined;
+    },
   });
 }
 

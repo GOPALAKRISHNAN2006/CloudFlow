@@ -1,4 +1,5 @@
 import { ApiClientError } from "@/api/client";
+import { recordAuditEvent } from "@/mocks/auditEvents";
 import type {
   CreateOrganizationPayload,
   Organization,
@@ -7,6 +8,7 @@ import type {
   PaginatedResult,
   UpdateOrganizationPayload,
 } from "@/types/organization.types";
+import { ROLES } from "@/types/roles";
 
 const SEED_ORGANIZATIONS: Organization[] = [
   {
@@ -171,6 +173,28 @@ export function mockCreateOrganization(
   };
 
   organizationsStore = [created, ...organizationsStore];
+  recordAuditEvent(
+    {
+      organizationId: created.id,
+      organizationName: created.name,
+      action: "CREATED",
+      category: "ORGANIZATION",
+      entityType: "ORGANIZATION",
+      entityId: created.id,
+      entityDisplayName: created.name,
+      description: `Created organization "${created.name}" (${created.slug}).`,
+      severity: "MEDIUM",
+      source: "USER_ACTION",
+      changes: [{ field: "status", before: null, after: created.status }],
+      metadata: { slug: created.slug },
+    },
+    {
+      userId: null,
+      role: ROLES.SUPER_ADMIN,
+      organizationId: created.id,
+      fullName: "Platform Super Admin",
+    }
+  );
   return { ...created };
 }
 
@@ -212,6 +236,44 @@ export function mockUpdateOrganization(
   organizationsStore = organizationsStore.map((org) =>
     org.id === id ? updated : org
   );
+  recordAuditEvent(
+    {
+      organizationId: updated.id,
+      organizationName: updated.name,
+      action: "CONFIGURATION_CHANGED",
+      category: "ORGANIZATION",
+      entityType: "ORGANIZATION",
+      entityId: updated.id,
+      entityDisplayName: updated.name,
+      description: `Updated settings for organization "${updated.name}".`,
+      severity: "MEDIUM",
+      source: "USER_ACTION",
+      changes: [
+        ...(existing.name !== updated.name
+          ? [{ field: "name", before: existing.name, after: updated.name }]
+          : []),
+        ...(existing.status !== updated.status
+          ? [{ field: "status", before: existing.status, after: updated.status }]
+          : []),
+        ...(existing.contactEmail !== updated.contactEmail
+          ? [
+              {
+                field: "contactEmail",
+                before: existing.contactEmail,
+                after: updated.contactEmail,
+              },
+            ]
+          : []),
+      ],
+      metadata: { slug: updated.slug },
+    },
+    {
+      userId: null,
+      role: ROLES.SUPER_ADMIN,
+      organizationId: updated.id,
+      fullName: "Platform Administrator",
+    }
+  );
   return { ...updated };
 }
 
@@ -223,6 +285,27 @@ export function mockUpdateOrganizationStatus(
   const updated: Organization = { ...existing, status };
   organizationsStore = organizationsStore.map((org) =>
     org.id === id ? updated : org
+  );
+  recordAuditEvent(
+    {
+      organizationId: updated.id,
+      organizationName: updated.name,
+      action: "STATUS_CHANGED",
+      category: "ORGANIZATION",
+      entityType: "ORGANIZATION",
+      entityId: updated.id,
+      entityDisplayName: updated.name,
+      description: `Changed organization "${updated.name}" status from ${existing.status} to ${status}.`,
+      severity: status === "Suspended" ? "HIGH" : "MEDIUM",
+      source: "USER_ACTION",
+      changes: [{ field: "status", before: existing.status, after: status }],
+    },
+    {
+      userId: null,
+      role: ROLES.SUPER_ADMIN,
+      organizationId: updated.id,
+      fullName: "Platform Super Admin",
+    }
   );
   return { ...updated };
 }

@@ -36,6 +36,7 @@ import {
   Textarea,
 } from "@/components/common";
 import { PageHeader } from "@/components/layout";
+import { EntityAuditTimeline } from "@/components/audit/EntityAuditTimeline";
 import { IncidentAssignee } from "@/components/incidents/IncidentAssignee";
 import { IncidentAssignmentModal } from "@/components/incidents/IncidentAssignmentModal";
 import { IncidentCategoryBadge } from "@/components/incidents/IncidentCategoryBadge";
@@ -704,49 +705,57 @@ export function IncidentDetailsPage() {
           )}
 
           {activeTab === "timeline" && (
-            <Card>
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <Clock className="h-4 w-4 text-brand-500" />
-                  Incident Timeline
-                </CardTitle>
-                <CardDescription>
-                  Simulated operational activity for {incident.incidentNumber} (not
-                  backed by production Audit Logs yet).
-                </CardDescription>
-              </CardHeader>
-              <CardContent>
-                {(activityQuery.data ?? []).length === 0 ? (
-                  <EmptyState
-                    icon={<Clock className="h-5 w-5" />}
-                    title="No timeline events"
-                    description="Lifecycle transitions, assignments, and comments will appear here."
-                  />
-                ) : (
-                  <ol className="space-y-3">
-                    {(activityQuery.data ?? []).map((act) => (
-                      <li
-                        key={act.id}
-                        className="flex flex-wrap items-start justify-between gap-2 border-b border-surface-border pb-3 text-xs last:border-b-0 last:pb-0"
-                      >
-                        <div>
-                          <span className="font-semibold text-ink-primary">
-                            {act.actionType}
-                          </span>{" "}
-                          · <span className="text-ink-secondary">{act.actorName}</span>
-                          <p className="mt-0.5 text-ink-secondary">
-                            {act.description}
-                          </p>
-                        </div>
-                        <span className="tabular-nums text-ink-muted">
-                          {act.timestamp.slice(0, 16).replace("T", " ")}
-                        </span>
-                      </li>
-                    ))}
-                  </ol>
-                )}
-              </CardContent>
-            </Card>
+            <div className="space-y-6">
+              <Card>
+                <CardHeader>
+                  <CardTitle className="flex items-center gap-2">
+                    <Clock className="h-4 w-4 text-brand-500" />
+                    Incident Timeline
+                  </CardTitle>
+                  <CardDescription>
+                    Simulated operational activity for {incident.incidentNumber}.
+                  </CardDescription>
+                </CardHeader>
+                <CardContent>
+                  {(activityQuery.data ?? []).length === 0 ? (
+                    <EmptyState
+                      icon={<Clock className="h-5 w-5" />}
+                      title="No timeline events"
+                      description="Lifecycle transitions, assignments, and comments will appear here."
+                    />
+                  ) : (
+                    <ol className="space-y-3">
+                      {(activityQuery.data ?? []).map((act) => (
+                        <li
+                          key={act.id}
+                          className="flex flex-wrap items-start justify-between gap-2 border-b border-surface-border pb-3 text-xs last:border-b-0 last:pb-0"
+                        >
+                          <div>
+                            <span className="font-semibold text-ink-primary">
+                              {act.actionType}
+                            </span>{" "}
+                            · <span className="text-ink-secondary">{act.actorName}</span>
+                            <p className="mt-0.5 text-ink-secondary">
+                              {act.description}
+                            </p>
+                          </div>
+                          <span className="tabular-nums text-ink-muted">
+                            {act.timestamp.slice(0, 16).replace("T", " ")}
+                          </span>
+                        </li>
+                      ))}
+                    </ol>
+                  )}
+                </CardContent>
+              </Card>
+
+              <EntityAuditTimeline
+                entityType="INCIDENT"
+                entityId={incident.id}
+                title={`Audit Trail · ${incident.incidentNumber}`}
+                description="Role-scoped incident creation, assignment, severity, and resolution audit records."
+              />
+            </div>
           )}
 
           {activeTab === "comments" && (

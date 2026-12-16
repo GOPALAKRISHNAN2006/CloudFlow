@@ -212,6 +212,11 @@ const AnalyticsPage = lazy(() =>
     default: mod.AnalyticsPage,
   }))
 );
+const AuditLogsPage = lazy(() =>
+  import("@/pages/audit").then((mod) => ({
+    default: mod.AuditLogsPage,
+  }))
+);
 
 const IMPLEMENTED_MODULE_IDS = new Set([
   "dashboard",
@@ -224,6 +229,7 @@ const IMPLEMENTED_MODULE_IDS = new Set([
   "sla-tracking",
   "notifications",
   "analytics",
+  "audit-logs",
 ]);
 
 function RouteLoadingFallback() {
@@ -615,6 +621,22 @@ export function App() {
             }
           >
             <Route path="/analytics" element={<AnalyticsPage />} />
+          </Route>
+
+          {/* Audit Logs & Activity Tracking (SUPER_ADMIN, ORG_ADMIN) */}
+          <Route
+            element={
+              <RoleProtectedRoute
+                allowedRoles={
+                  MODULE_ROLE_ACCESS["audit-logs"] ?? [
+                    ROLES.SUPER_ADMIN,
+                    ROLES.ORG_ADMIN,
+                  ]
+                }
+              />
+            }
+          >
+            <Route path="/audit-logs" element={<AuditLogsPage />} />
           </Route>
 
           {placeholderItems.map((item) => (

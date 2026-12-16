@@ -1,4 +1,5 @@
 import { ApiClientError } from "@/api/client";
+import { recordAuditEvent } from "@/mocks/auditEvents";
 import {
   getMockEscalationEventsSnapshot,
   getMockEscalationPoliciesSnapshot,
@@ -563,6 +564,27 @@ export function mockCreateSlaPolicy(
     "POLICY_CREATED",
     `Created SLA policy "${created.name}".`
   );
+  recordAuditEvent(
+    {
+      organizationId: created.organizationId,
+      organizationName: created.organizationName,
+      action: "CREATED",
+      category: "SLA",
+      entityType: "SLA_POLICY",
+      entityId: created.id,
+      entityDisplayName: created.name,
+      description: `Created SLA policy "${created.name}".`,
+      severity: "MEDIUM",
+      source: "USER_ACTION",
+      metadata: { slaPolicyId: created.id, isDefault: created.isDefault },
+    },
+    {
+      userId: actor.userId,
+      role: actor.role,
+      organizationId: actor.organizationId,
+      fullName: created.createdByName,
+    }
+  );
   return clonePolicy(created);
 }
 
@@ -627,6 +649,27 @@ export function mockUpdateSlaPolicy(
     "POLICY_UPDATED",
     `Updated targets and schedule for "${updated.name}".`
   );
+  recordAuditEvent(
+    {
+      organizationId: updated.organizationId,
+      organizationName: updated.organizationName,
+      action: "CONFIGURATION_CHANGED",
+      category: "SLA",
+      entityType: "SLA_POLICY",
+      entityId: updated.id,
+      entityDisplayName: updated.name,
+      description: `Updated SLA policy "${updated.name}".`,
+      severity: "MEDIUM",
+      source: "USER_ACTION",
+      metadata: { slaPolicyId: updated.id },
+    },
+    {
+      userId: actor.userId,
+      role: actor.role,
+      organizationId: actor.organizationId,
+      fullName: actor.fullName ?? "Organization Admin",
+    }
+  );
   return clonePolicy(updated);
 }
 
@@ -658,6 +701,28 @@ export function mockToggleSlaPolicyStatus(
     actor,
     status === "ACTIVE" ? "POLICY_ACTIVATED" : "POLICY_DEACTIVATED",
     `${status === "ACTIVE" ? "Activated" : "Deactivated"} SLA policy "${updated.name}".`
+  );
+  recordAuditEvent(
+    {
+      organizationId: updated.organizationId,
+      organizationName: updated.organizationName,
+      action: "STATUS_CHANGED",
+      category: "SLA",
+      entityType: "SLA_POLICY",
+      entityId: updated.id,
+      entityDisplayName: updated.name,
+      description: `${status === "ACTIVE" ? "Activated" : "Deactivated"} SLA policy "${updated.name}".`,
+      severity: "MEDIUM",
+      source: "USER_ACTION",
+      changes: [{ field: "status", before: existing.status, after: status }],
+      metadata: { slaPolicyId: updated.id },
+    },
+    {
+      userId: actor.userId,
+      role: actor.role,
+      organizationId: actor.organizationId,
+      fullName: actor.fullName ?? "Organization Admin",
+    }
   );
   return clonePolicy(updated);
 }
@@ -956,6 +1021,29 @@ export function mockEvaluateAndRecordIncidentEscalations(
     evaluation.overallStatus === "AT_RISK" ||
     evaluation.overallStatus === "BREACHED"
   ) {
+    recordAuditEvent(
+      {
+        organizationId: incident.organizationId,
+        organizationName: incident.organizationName,
+        action: "ESCALATED",
+        category: "SLA",
+        entityType: "SLA_POLICY",
+        entityId: policy.id,
+        entityDisplayName: `${incident.incidentNumber} · ${policy.name}`,
+        description: `Simulated SLA evaluation reported ${evaluation.overallStatus} for ${incident.incidentNumber}.`,
+        severity: evaluation.overallStatus === "BREACHED" ? "CRITICAL" : "HIGH",
+        source: "SYSTEM",
+        systemActorName: "SLA Simulation Engine",
+        dedupeKey: `audit-sla-${evaluation.overallStatus}-${incident.id}-${policy.id}`,
+        metadata: {
+          incidentId: incident.id,
+          projectId: incident.projectId,
+          teamId: incident.teamId,
+          slaStatus: evaluation.overallStatus,
+        },
+      },
+      { userId: null, role: null, organizationId: incident.organizationId }
+    );
     generateMockNotification({
       organizationId: incident.organizationId,
       recipientUserId: slaRecipient,
@@ -979,6 +1067,30 @@ export function mockEvaluateAndRecordIncidentEscalations(
   }
 
   for (const ev of triggeredEvents) {
+    recordAuditEvent(
+      {
+        organizationId: incident.organizationId,
+        organizationName: incident.organizationName,
+        action: "ESCALATED",
+        category: "ESCALATION",
+        entityType: "ESCALATION_POLICY",
+        entityId: escPolicy.id,
+        entityDisplayName: `${ev.incidentNumber} · ${ev.escalationPolicyName}`,
+        description: `Level ${ev.levelNumber} escalation triggered (${ev.triggerCondition}).`,
+        severity: "HIGH",
+        source: "SYSTEM",
+        systemActorName: "Escalation Engine (Simulated)",
+        dedupeKey: `audit-esc-${ev.id}`,
+        metadata: {
+          incidentId: incident.id,
+          projectId: incident.projectId,
+          teamId: incident.teamId,
+          escalationPolicyId: escPolicy.id,
+          levelNumber: ev.levelNumber,
+        },
+      },
+      { userId: null, role: null, organizationId: incident.organizationId }
+    );
     const matchedLevel = escPolicy.levels.find((l) => l.id === ev.levelId);
     const escRecipient =
       matchedLevel?.targetUserId ?? incident.assigneeId ?? incident.reporterId;

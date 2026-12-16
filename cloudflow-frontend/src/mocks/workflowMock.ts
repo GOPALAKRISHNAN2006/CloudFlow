@@ -1,4 +1,5 @@
 import { ApiClientError } from "@/api/client";
+import { recordAuditEvent } from "@/mocks/auditEvents";
 import { getMockOrganizationSnapshot } from "@/mocks/organizationMock";
 import {
   canEditProject,
@@ -764,6 +765,27 @@ export function mockCreateWorkflow(
   };
 
   workflowsStore = [created, ...workflowsStore];
+  recordAuditEvent(
+    {
+      organizationId: created.organizationId,
+      organizationName: created.organizationName,
+      action: "CREATED",
+      category: "WORKFLOW",
+      entityType: "WORKFLOW",
+      entityId: created.id,
+      entityDisplayName: created.name,
+      description: `Created workflow "${created.name}" v1.`,
+      severity: "MEDIUM",
+      source: "USER_ACTION",
+      metadata: { workflowId: created.id, isDefault: created.isDefault },
+    },
+    {
+      userId: actor.userId,
+      role: actor.role,
+      organizationId: actor.organizationId,
+      fullName: actorName,
+    }
+  );
   return cloneWorkflow(created);
 }
 
@@ -852,6 +874,30 @@ export function mockUpdateWorkflow(
   };
 
   workflowsStore = workflowsStore.map((w) => (w.id === id ? updated : w));
+  recordAuditEvent(
+    {
+      organizationId: updated.organizationId,
+      organizationName: updated.organizationName,
+      action: "CONFIGURATION_CHANGED",
+      category: "WORKFLOW",
+      entityType: "WORKFLOW",
+      entityId: updated.id,
+      entityDisplayName: updated.name,
+      description: `Updated workflow "${updated.name}" to v${updated.version}.`,
+      severity: "MEDIUM",
+      source: "USER_ACTION",
+      changes: [
+        { field: "version", before: existing.version, after: updated.version },
+      ],
+      metadata: { workflowId: updated.id },
+    },
+    {
+      userId: actor.userId,
+      role: actor.role,
+      organizationId: actor.organizationId,
+      fullName: actorName,
+    }
+  );
   return cloneWorkflow(updated);
 }
 
@@ -912,6 +958,28 @@ export function mockSetWorkflowActive(
   };
 
   workflowsStore = workflowsStore.map((w) => (w.id === id ? updated : w));
+  recordAuditEvent(
+    {
+      organizationId: updated.organizationId,
+      organizationName: updated.organizationName,
+      action: "STATUS_CHANGED",
+      category: "WORKFLOW",
+      entityType: "WORKFLOW",
+      entityId: updated.id,
+      entityDisplayName: updated.name,
+      description: `${isActive ? "Activated" : "Deactivated"} workflow "${updated.name}".`,
+      severity: "MEDIUM",
+      source: "USER_ACTION",
+      changes: [{ field: "isActive", before: existing.isActive, after: isActive }],
+      metadata: { workflowId: updated.id },
+    },
+    {
+      userId: actor.userId,
+      role: actor.role,
+      organizationId: actor.organizationId,
+      fullName: actor.fullName ?? "Organization Admin",
+    }
+  );
   return cloneWorkflow(updated);
 }
 
@@ -1008,7 +1076,35 @@ export function mockAssignProjectWorkflow(
 
   // Note: Existing task statuses remain untouched when workflow changes.
   updateMockProjectWorkflowRef(projectId, workflowId);
-  return mockGetEffectiveProjectWorkflow(projectId, actor);
+  const result = mockGetEffectiveProjectWorkflow(projectId, actor);
+  recordAuditEvent(
+    {
+      organizationId: project.organizationId,
+      organizationName: project.organizationName,
+      action: "CONFIGURATION_CHANGED",
+      category: "WORKFLOW",
+      entityType: "PROJECT",
+      entityId: project.id,
+      entityDisplayName: `${project.key} · ${project.name}`,
+      description: workflowId
+        ? `Assigned workflow "${result.workflow.name}" to project ${project.key}.`
+        : `Reset project ${project.key} to organization default workflow.`,
+      severity: "LOW",
+      source: "USER_ACTION",
+      metadata: {
+        projectId: project.id,
+        teamId: project.teamId,
+        workflowId: result.workflow.id,
+      },
+    },
+    {
+      userId: actor.userId,
+      role: actor.role,
+      organizationId: actor.organizationId,
+      fullName: actor.fullName ?? "Workspace Lead",
+    }
+  );
+  return result;
 }
 
 export function mockGetEffectiveProjectWorkflow(

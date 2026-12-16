@@ -1,7 +1,8 @@
-import { BarChart3, Building2, CircleAlert, FolderPlus, ListTodo, Plus, ShieldAlert, Users } from "lucide-react";
+import { BarChart3, Building2, CircleAlert, FolderPlus, ListTodo, Plus, ShieldAlert, ShieldCheck, Users } from "lucide-react";
 import { lazy, Suspense, useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
 
+import { AuditActionBadge, AuditSeverityBadge } from "@/components/audit/AuditSeverityBadge";
 import { Badge, Button, Input, Modal, Skeleton, SkeletonCard } from "@/components/common";
 import { DashboardHeader } from "@/components/dashboard/DashboardHeader";
 import { DashboardQuickActions, type DashboardAction } from "@/components/dashboard/DashboardQuickActions";
@@ -18,6 +19,7 @@ import { NotificationMetricsCards } from "@/components/notifications/Notificatio
 import { EscalationSummaryCard } from "@/components/sla/EscalationSummaryCard";
 import { SlaMetricsCards } from "@/components/sla/SlaMetricsCards";
 import { useAnalyticsDashboard } from "@/hooks/useAnalytics";
+import { useAuditMetrics } from "@/hooks/useAuditLogs";
 import { useDashboardData } from "@/hooks/useDashboardData";
 import { useAuth } from "@/hooks/useAuth";
 import { useEscalationHistory } from "@/hooks/useEscalations";
@@ -92,6 +94,9 @@ export function DashboardContent({ role }: { role: UserRole }) {
   const slaMetricsQuery = useSlaMetrics();
   const escalationHistoryQuery = useEscalationHistory({});
   const notificationMetricsQuery = useNotificationMetrics();
+  const auditMetricsQuery = useAuditMetrics(
+    role === ROLES.SUPER_ADMIN || role === ROLES.ORG_ADMIN
+  );
   const analyticsPreviewQuery = useAnalyticsDashboard({
     dateRange: resolveDateRangeWindow("ALL_TIME"),
     filters: {
@@ -296,6 +301,63 @@ export function DashboardContent({ role }: { role: UserRole }) {
               </div>
             </section>
           )}
+
+          {(role === ROLES.SUPER_ADMIN || role === ROLES.ORG_ADMIN) &&
+            auditMetricsQuery.data && (
+              <section
+                aria-label="Recent administrative audit activity"
+                className="rounded-lg border border-surface-border bg-surface-card p-4 space-y-3"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <ShieldCheck
+                      className="h-4 w-4 text-brand-600"
+                      aria-hidden="true"
+                    />
+                    <h2 className="text-sm font-semibold text-ink-primary">
+                      Recent Administrative Audit Events
+                    </h2>
+                    <Badge variant="neutral">
+                      {auditMetricsQuery.data.totalEvents} total ·{" "}
+                      {auditMetricsQuery.data.failedAuthAttempts} failed logins
+                    </Badge>
+                  </div>
+                  <Link
+                    to="/audit-logs"
+                    className="text-xs font-medium text-brand-600 hover:text-brand-700"
+                  >
+                    Open Audit Logs
+                  </Link>
+                </div>
+
+                {auditMetricsQuery.data.recentAdminEvents.length > 0 && (
+                  <ul className="divide-y divide-surface-border-subtle text-xs">
+                    {auditMetricsQuery.data.recentAdminEvents
+                      .slice(0, 4)
+                      .map((ev) => (
+                        <li
+                          key={ev.id}
+                          className="flex flex-wrap items-center justify-between gap-2 py-2 first:pt-0 last:pb-0"
+                        >
+                          <div className="flex flex-wrap items-center gap-2 min-w-0">
+                            <AuditSeverityBadge severity={ev.severity} />
+                            <AuditActionBadge action={ev.action} />
+                            <span className="font-medium text-ink-primary truncate">
+                              {ev.actor.displayName}
+                            </span>
+                            <span className="text-ink-secondary truncate">
+                              {ev.description}
+                            </span>
+                          </div>
+                          <span className="font-mono text-2xs text-ink-muted shrink-0">
+                            {ev.timestamp.slice(0, 16).replace("T", " ")}
+                          </span>
+                        </li>
+                      ))}
+                  </ul>
+                )}
+              </section>
+            )}
 
           {role === ROLES.SUPER_ADMIN && (
             <>

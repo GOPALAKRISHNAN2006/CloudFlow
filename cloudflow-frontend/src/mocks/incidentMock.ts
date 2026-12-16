@@ -1,4 +1,5 @@
 import { ApiClientError } from "@/api/client";
+import { recordAuditEvent } from "@/mocks/auditEvents";
 import { generateMockNotification } from "@/mocks/notificationMock";
 import { canViewProject, getMockProjectsSnapshot } from "@/mocks/projectMock";
 import { getMockTasksSnapshot } from "@/mocks/taskMock";
@@ -949,6 +950,33 @@ export function mockCreateIncident(
     "CREATED",
     `Reported ${incidentNumber} (${INCIDENT_SEVERITY_LABELS[created.severity]} / ${created.priority}).`
   );
+  recordAuditEvent(
+    {
+      organizationId: created.organizationId,
+      organizationName: created.organizationName,
+      action: "CREATED",
+      category: "INCIDENT",
+      entityType: "INCIDENT",
+      entityId: created.id,
+      entityDisplayName: `${created.incidentNumber} · ${created.title}`,
+      description: `Reported incident ${created.incidentNumber} (${created.severity} / ${created.priority}).`,
+      severity: created.severity === "SEV1" ? "CRITICAL" : created.severity === "SEV2" ? "HIGH" : "MEDIUM",
+      source: "USER_ACTION",
+      changes: [{ field: "status", before: null, after: "OPEN" }],
+      metadata: {
+        incidentId: created.id,
+        projectId: created.projectId,
+        teamId: created.teamId,
+        incidentSeverity: created.severity,
+      },
+    },
+    {
+      userId: actor.userId,
+      role: actor.role,
+      organizationId: actor.organizationId,
+      fullName: created.reporterName,
+    }
+  );
   const recipientUserId = created.assigneeId ?? team.managerId;
   if (recipientUserId !== null) {
     generateMockNotification({
@@ -1032,6 +1060,50 @@ export function mockUpdateIncident(
     recordActivity(id, actor, "UPDATED", `Updated incident details for ${existing.incidentNumber}.`);
   }
 
+  const actorName =
+    getMockUsersSnapshot().find((u) => u.id === actor.userId)?.fullName ??
+    actor.fullName ??
+    "Workspace Responder";
+  recordAuditEvent(
+    {
+      organizationId: updated.organizationId,
+      organizationName: updated.organizationName,
+      action: "UPDATED",
+      category: "INCIDENT",
+      entityType: "INCIDENT",
+      entityId: updated.id,
+      entityDisplayName: `${updated.incidentNumber} · ${updated.title}`,
+      description:
+        existing.severity !== updated.severity
+          ? `Changed ${updated.incidentNumber} severity from ${existing.severity} to ${updated.severity}.`
+          : `Updated details on ${updated.incidentNumber}.`,
+      severity:
+        updated.severity === "SEV1" || existing.severity !== updated.severity
+          ? "HIGH"
+          : "MEDIUM",
+      source: "USER_ACTION",
+      changes: [
+        ...(existing.severity !== updated.severity
+          ? [{ field: "severity", before: existing.severity, after: updated.severity }]
+          : []),
+        ...(existing.priority !== updated.priority
+          ? [{ field: "priority", before: existing.priority, after: updated.priority }]
+          : []),
+      ],
+      metadata: {
+        incidentId: updated.id,
+        projectId: updated.projectId,
+        teamId: updated.teamId,
+      },
+    },
+    {
+      userId: actor.userId,
+      role: actor.role,
+      organizationId: actor.organizationId,
+      fullName: actorName,
+    }
+  );
+
   return cloneIncident(updated);
 }
 
@@ -1074,6 +1146,42 @@ export function mockAssignIncident(
     actor,
     "ASSIGNED",
     `Assigned ${existing.incidentNumber} to ${assignee?.fullName ?? "Unassigned"} (${team.name}).`
+  );
+  const assignerName =
+    getMockUsersSnapshot().find((u) => u.id === actor.userId)?.fullName ??
+    actor.fullName ??
+    "Workspace Manager";
+  recordAuditEvent(
+    {
+      organizationId: updated.organizationId,
+      organizationName: updated.organizationName,
+      action: "ASSIGNED",
+      category: "INCIDENT",
+      entityType: "INCIDENT",
+      entityId: updated.id,
+      entityDisplayName: `${updated.incidentNumber} · ${updated.title}`,
+      description: `Assigned ${updated.incidentNumber} to ${assignee?.fullName ?? "Unassigned"} (${team.name}).`,
+      severity: "MEDIUM",
+      source: "USER_ACTION",
+      changes: [
+        {
+          field: "assigneeName",
+          before: existing.assigneeName,
+          after: updated.assigneeName,
+        },
+      ],
+      metadata: {
+        incidentId: updated.id,
+        projectId: updated.projectId,
+        teamId: updated.teamId,
+      },
+    },
+    {
+      userId: actor.userId,
+      role: actor.role,
+      organizationId: actor.organizationId,
+      fullName: assignerName,
+    }
   );
   if (updated.assigneeId !== null && updated.assigneeId !== existing.assigneeId) {
     generateMockNotification({
@@ -1189,6 +1297,37 @@ export function mockUpdateIncidentStatus(
       `Transitioned ${existing.incidentNumber} from ${existing.status} to ${nextStatus}.`
     );
   }
+
+  const statusActorName =
+    getMockUsersSnapshot().find((u) => u.id === actor.userId)?.fullName ??
+    actor.fullName ??
+    "Workspace Responder";
+  recordAuditEvent(
+    {
+      organizationId: updated.organizationId,
+      organizationName: updated.organizationName,
+      action: "STATUS_CHANGED",
+      category: "INCIDENT",
+      entityType: "INCIDENT",
+      entityId: updated.id,
+      entityDisplayName: `${updated.incidentNumber} · ${updated.title}`,
+      description: `Transitioned ${updated.incidentNumber} from ${existing.status} to ${nextStatus}.`,
+      severity: updated.severity === "SEV1" ? "HIGH" : "MEDIUM",
+      source: "USER_ACTION",
+      changes: [{ field: "status", before: existing.status, after: nextStatus }],
+      metadata: {
+        incidentId: updated.id,
+        projectId: updated.projectId,
+        teamId: updated.teamId,
+      },
+    },
+    {
+      userId: actor.userId,
+      role: actor.role,
+      organizationId: actor.organizationId,
+      fullName: statusActorName,
+    }
+  );
 
   const statusRecipients = new Set<number>([updated.reporterId]);
   if (updated.assigneeId !== null) statusRecipients.add(updated.assigneeId);
