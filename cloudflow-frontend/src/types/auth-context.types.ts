@@ -26,4 +26,5 @@ export interface AuthContextValue {
   refreshSession: () => Promise<string | null>;
   fetchCurrentUser: () => Promise<AuthUser | null>;
   clearSessionExpired: () => void;
+  updateUserDisplayName: (displayName: string) => void;
 }

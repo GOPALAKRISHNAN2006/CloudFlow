@@ -215,6 +215,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     );
   }, []);
 
+  const updateUserDisplayName = useCallback((displayName: string) => {
+    const clean = displayName.trim();
+    if (!clean) return;
+    setUser((prev) => (prev ? { ...prev, full_name: clean } : null));
+  }, []);
+
   const value = useMemo<AuthContextValue>(() => {
     const normalizedRole = normalizeUserRole(user?.role);
 
@@ -235,6 +241,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       refreshSession,
       fetchCurrentUser,
       clearSessionExpired,
+      updateUserDisplayName,
     };
   }, [
     accessTokenState,
@@ -244,6 +251,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     logout,
     refreshSession,
     status,
+    updateUserDisplayName,
     user,
   ]);
 

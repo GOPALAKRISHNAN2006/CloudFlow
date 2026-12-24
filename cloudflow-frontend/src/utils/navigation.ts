@@ -41,6 +41,8 @@ export const MODULE_ROLE_ACCESS: Record<string, readonly UserRole[]> = {
   analytics: ALL_ROLES,
   "audit-logs": [ROLES.SUPER_ADMIN, ROLES.ORG_ADMIN],
   settings: ALL_ROLES,
+  "settings-workspace": [ROLES.SUPER_ADMIN, ROLES.ORG_ADMIN, ROLES.MANAGER],
+  "settings-system": [ROLES.SUPER_ADMIN],
 };
 
 export const SIDEBAR_NAV_ITEMS: NavItem[] = [

@@ -14,6 +14,7 @@ import {
   Select,
   Textarea,
 } from "@/components/common";
+import { useAuth } from "@/hooks/useAuth";
 import { useUploadFileMetadata } from "@/hooks/useFiles";
 import { useIncidentsList } from "@/hooks/useIncidents";
 import { useProjectsList } from "@/hooks/useProjects";
@@ -23,9 +24,9 @@ import {
   extractFileExtension,
   formatFileSize,
   inferFileCategory,
-  MAX_FILE_SIZE_BYTES,
   validateLocalFileForUpload,
 } from "@/schemas/file.schema";
+import { getActiveOrgUploadConstraints } from "@/services/mock/settingsMock";
 import {
   FILE_CATEGORY_LABELS,
   FILE_VISIBILITY_LABELS,
@@ -83,6 +84,8 @@ export function FileUploadZone({
   onUploaded,
 }: FileUploadZoneProps) {
   const { showToast } = useToast();
+  const { organization } = useAuth();
+  const orgConstraints = getActiveOrgUploadConstraints(organization.id);
   const uploadMutation = useUploadFileMetadata();
 
   const projectsQuery = useProjectsList({ pageSize: 50 });
@@ -100,7 +103,7 @@ export function FileUploadZone({
     "auto"
   );
   const [visibility, setVisibility] = useState<FileVisibility>(
-    defaultEntityType !== "NONE" ? "PROJECT" : "ORGANIZATION"
+    defaultEntityType !== "NONE" ? "PROJECT" : orgConstraints.defaultVisibility
   );
   const [entityType, setEntityType] = useState<FileEntityType>(defaultEntityType);
   const [entityId, setEntityId] = useState<number | null>(defaultEntityId);
@@ -117,7 +120,7 @@ export function FileUploadZone({
   const enqueueFiles = (selected: FileList | File[]) => {
     const incoming = Array.from(selected);
     const nextItems: QueuedFileItem[] = incoming.map((file, idx) => {
-      const check = validateLocalFileForUpload(file);
+      const check = validateLocalFileForUpload(file, orgConstraints);
       const extension = extractFileExtension(file.name);
       const inferredCategory = inferFileCategory(extension, file.type);
       const baseName = file.name.replace(/\.[^.]+$/, "") || file.name;
@@ -161,7 +164,7 @@ export function FileUploadZone({
     setQueue((prev) =>
       prev.map((item) => {
         if (item.queueId !== queueId) return item;
-        const check = validateLocalFileForUpload(item.file);
+        const check = validateLocalFileForUpload(item.file, orgConstraints);
         return check.valid
           ? { ...item, status: "QUEUED", progress: 0, errorMessage: undefined }
           : { ...item, status: "FAILED", errorMessage: check.error };
@@ -323,8 +326,16 @@ export function FileUploadZone({
           Drag and drop files here, or browse from device
         </p>
         <p className="mt-1 text-xs text-ink-muted">
-          PDF, PNG/JPG/SVG, Office docs, CSV, JSON, logs, Markdown, or ZIP up to{" "}
-          {(MAX_FILE_SIZE_BYTES / (1024 * 1024)).toFixed(0)} MB each.
+          Allowed extensions:{" "}
+          {orgConstraints.allowedExtensions
+            .slice(0, 6)
+            .map((ext) => `.${ext}`)
+            .join(", ")}
+          {orgConstraints.allowedExtensions.length > 6
+            ? ` (+${orgConstraints.allowedExtensions.length - 6} more)`
+            : ""}{" "}
+          up to {(orgConstraints.maxUploadSizeBytes / (1024 * 1024)).toFixed(0)}{" "}
+          MB each.
         </p>
         <input
           ref={fileInputRef}

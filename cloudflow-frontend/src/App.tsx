@@ -217,6 +217,56 @@ const AuditLogsPage = lazy(() =>
     default: mod.AuditLogsPage,
   }))
 );
+const SettingsPage = lazy(() =>
+  import("@/pages/settings").then((mod) => ({
+    default: mod.SettingsPage,
+  }))
+);
+const SettingsDefaultRedirect = lazy(() =>
+  import("@/pages/settings").then((mod) => ({
+    default: mod.SettingsDefaultRedirect,
+  }))
+);
+const ProfileSettingsPage = lazy(() =>
+  import("@/pages/settings").then((mod) => ({
+    default: mod.ProfileSettingsPage,
+  }))
+);
+const OrganizationSettingsPage = lazy(() =>
+  import("@/pages/settings").then((mod) => ({
+    default: mod.OrganizationSettingsPage,
+  }))
+);
+const SecuritySettingsPage = lazy(() =>
+  import("@/pages/settings").then((mod) => ({
+    default: mod.SecuritySettingsPage,
+  }))
+);
+const NotificationSettingsPage = lazy(() =>
+  import("@/pages/settings").then((mod) => ({
+    default: mod.NotificationSettingsPage,
+  }))
+);
+const WorkflowSettingsPage = lazy(() =>
+  import("@/pages/settings").then((mod) => ({
+    default: mod.WorkflowSettingsPage,
+  }))
+);
+const SLASettingsPage = lazy(() =>
+  import("@/pages/settings").then((mod) => ({
+    default: mod.SLASettingsPage,
+  }))
+);
+const FileSettingsPage = lazy(() =>
+  import("@/pages/settings").then((mod) => ({
+    default: mod.FileSettingsPage,
+  }))
+);
+const SystemSettingsPage = lazy(() =>
+  import("@/pages/settings").then((mod) => ({
+    default: mod.SystemSettingsPage,
+  }))
+);
 
 const IMPLEMENTED_MODULE_IDS = new Set([
   "dashboard",
@@ -230,6 +280,7 @@ const IMPLEMENTED_MODULE_IDS = new Set([
   "notifications",
   "analytics",
   "audit-logs",
+  "settings",
 ]);
 
 function RouteLoadingFallback() {
@@ -637,6 +688,59 @@ export function App() {
             }
           >
             <Route path="/audit-logs" element={<AuditLogsPage />} />
+          </Route>
+
+          {/* System Settings & Configuration: Personal sections (ALL_ROLES) */}
+          <Route
+            element={
+              <RoleProtectedRoute
+                allowedRoles={MODULE_ROLE_ACCESS.settings ?? ALL_ROLES}
+              />
+            }
+          >
+            <Route path="/settings" element={<SettingsPage />}>
+              <Route index element={<SettingsDefaultRedirect />} />
+              <Route path="profile" element={<ProfileSettingsPage />} />
+              <Route path="security" element={<SecuritySettingsPage />} />
+              <Route path="notifications" element={<NotificationSettingsPage />} />
+            </Route>
+          </Route>
+
+          {/* System Settings: Workspace configuration (SUPER_ADMIN, ORG_ADMIN, MANAGER view-only) */}
+          <Route
+            element={
+              <RoleProtectedRoute
+                allowedRoles={
+                  MODULE_ROLE_ACCESS["settings-workspace"] ?? [
+                    ROLES.SUPER_ADMIN,
+                    ROLES.ORG_ADMIN,
+                    ROLES.MANAGER,
+                  ]
+                }
+              />
+            }
+          >
+            <Route path="/settings" element={<SettingsPage />}>
+              <Route path="organization" element={<OrganizationSettingsPage />} />
+              <Route path="workflows" element={<WorkflowSettingsPage />} />
+              <Route path="sla" element={<SLASettingsPage />} />
+              <Route path="files" element={<FileSettingsPage />} />
+            </Route>
+          </Route>
+
+          {/* System Settings: Platform Preferences (SUPER_ADMIN only) */}
+          <Route
+            element={
+              <RoleProtectedRoute
+                allowedRoles={
+                  MODULE_ROLE_ACCESS["settings-system"] ?? [ROLES.SUPER_ADMIN]
+                }
+              />
+            }
+          >
+            <Route path="/settings" element={<SettingsPage />}>
+              <Route path="system" element={<SystemSettingsPage />} />
+            </Route>
           </Route>
 
           {placeholderItems.map((item) => (

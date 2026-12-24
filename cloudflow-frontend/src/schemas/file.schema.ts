@@ -93,24 +93,46 @@ export function inferFileCategory(
   return "OTHER";
 }
 
-export function validateLocalFileForUpload(file: {
-  name: string;
-  size: number;
-  type: string;
-}): { valid: true } | { valid: false; error: string } {
+export interface FileUploadConstraints {
+  maxUploadSizeBytes?: number;
+  allowedExtensions?: readonly string[];
+  allowedCategories?: readonly FileCategory[];
+}
+
+export function validateLocalFileForUpload(
+  file: {
+    name: string;
+    size: number;
+    type: string;
+  },
+  constraints?: FileUploadConstraints
+): { valid: true } | { valid: false; error: string } {
+  const maxSizeBytes = constraints?.maxUploadSizeBytes ?? MAX_FILE_SIZE_BYTES;
+  const allowedExts = constraints?.allowedExtensions ?? ALLOWED_FILE_EXTENSIONS;
   const ext = extractFileExtension(file.name);
-  const allowedExt = (ALLOWED_FILE_EXTENSIONS as readonly string[]).includes(ext);
+  const allowedExt = allowedExts.includes(ext);
+  const usingCustomExtensions = Boolean(constraints?.allowedExtensions);
   const mimeAllowed =
-    !file.type ||
-    ALLOWED_MIME_PREFIXES.some((prefix) =>
-      file.type.toLowerCase().startsWith(prefix)
-    );
+    !usingCustomExtensions &&
+    (!file.type ||
+      ALLOWED_MIME_PREFIXES.some((prefix) =>
+        file.type.toLowerCase().startsWith(prefix)
+      ));
 
   if (!allowedExt && !mimeAllowed) {
     return {
       valid: false,
-      error: `Unsupported file type "${ext || file.type}". Allowed: PDF, images, Office docs, CSV, JSON, logs, Markdown, or ZIP.`,
+      error: `Unsupported file type "${ext || file.type}". Allowed extensions: ${allowedExts.join(", ")}.`,
     };
+  }
+  if (constraints?.allowedCategories) {
+    const inferred = inferFileCategory(ext, file.type);
+    if (!constraints.allowedCategories.includes(inferred)) {
+      return {
+        valid: false,
+        error: `Category "${inferred}" is currently restricted by organization file settings.`,
+      };
+    }
   }
   if (file.size <= 0) {
     return {
@@ -118,10 +140,10 @@ export function validateLocalFileForUpload(file: {
       error: "File is empty (0 bytes) and cannot be uploaded.",
     };
   }
-  if (file.size > MAX_FILE_SIZE_BYTES) {
+  if (file.size > maxSizeBytes) {
     return {
       valid: false,
-      error: `File exceeds the ${(MAX_FILE_SIZE_BYTES / (1024 * 1024)).toFixed(0)} MB limit.`,
+      error: `File exceeds the ${(maxSizeBytes / (1024 * 1024)).toFixed(0)} MB limit.`,
     };
   }
   return { valid: true };
