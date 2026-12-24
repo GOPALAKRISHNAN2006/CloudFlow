@@ -525,6 +525,11 @@ describe("CloudFlow Task 15 – Audit Logs, Activity Tracking & Preflight Checks
       ).toBeInTheDocument();
       fireEvent.click(within(dialog).getByRole("button", { name: /^close$/i }));
 
+      // Filter by actor dropdown
+      fireEvent.change(screen.getByLabelText("Filter by actor"), {
+        target: { value: "4" },
+      });
+
       // Export CSV
       fireEvent.click(screen.getByRole("button", { name: /export csv/i }));
       await waitFor(() => {
@@ -647,5 +652,32 @@ describe("CloudFlow Task 15 – Audit Logs, Activity Tracking & Preflight Checks
     expect(
       screen.getByRole("link", { name: /open audit logs/i })
     ).toHaveAttribute("href", "/audit-logs");
+
+    // Verify MANAGER project/team audit scoping and direct /audit-logs route guard
+    const managerActor: AuditActorContext = {
+      userId: 2,
+      role: ROLES.MANAGER,
+      organizationId: 1,
+      fullName: "Priya Nair",
+    };
+    const mgrLogs = mockListAuditLogs({ pageSize: 50 }, managerActor).items;
+    expect(mgrLogs.some((l) => l.action === "LOGIN_FAILED")).toBe(false);
+    expect(mgrLogs.every((l) => l.organizationId === 1)).toBe(true);
+
+    cleanup();
+    vi.restoreAllMocks();
+    renderAuditApp({
+      path: "/audit-logs",
+      user: makeAuthUser({
+        id: 2,
+        full_name: "Priya Nair",
+        email: "priya.nair@acmecloud.io",
+        role: ROLES.MANAGER,
+        organization_id: 1,
+      }),
+    });
+    expect(
+      await screen.findByText(/http 403 · access denied/i)
+    ).toBeInTheDocument();
   });
 });

@@ -19,6 +19,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { useToast } from "@/hooks/useToast";
 import { DashboardLayout } from "@/layouts/DashboardLayout";
 import { getMockOrganizationSnapshot } from "@/mocks/organizationMock";
+import { getMockUsersSnapshot } from "@/mocks/userMock";
 import { AUDIT_DATA_MODE } from "@/services/audit.service";
 import type { AuditListParams, AuditLog } from "@/types/audit.types";
 import { ROLES, ROLE_LABELS } from "@/types/roles";
@@ -30,6 +31,7 @@ const INITIAL_PARAMS: AuditListParams = {
   category: "all",
   action: "all",
   severity: "all",
+  actorUserId: "all",
   entityType: "all",
   source: "all",
   startDate: "",
@@ -55,6 +57,17 @@ export function AuditLogsPage() {
     role === ROLES.SUPER_ADMIN
       ? getMockOrganizationSnapshot().map((o) => ({ id: o.id, name: o.name }))
       : [];
+
+  const actors = getMockUsersSnapshot()
+    .filter((u) => {
+      if (role === ROLES.SUPER_ADMIN) {
+        return params.organizationId && params.organizationId !== "all"
+          ? u.organizationId === params.organizationId
+          : true;
+      }
+      return organization.id !== null && u.organizationId === organization.id;
+    })
+    .map((u) => ({ id: u.id, fullName: u.fullName }));
 
   const handleExport = async () => {
     try {
@@ -152,6 +165,7 @@ export function AuditLogsPage() {
         <AuditFilterBar
           params={params}
           organizations={organizations}
+          actors={actors}
           onChange={setParams}
           onReset={() => setParams(INITIAL_PARAMS)}
         />

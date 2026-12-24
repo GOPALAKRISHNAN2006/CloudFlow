@@ -17,6 +17,7 @@ import {
 export interface AuditFilterBarProps {
   params: AuditListParams;
   organizations: Array<{ id: number; name: string }>;
+  actors?: Array<{ id: number; fullName: string }>;
   onChange: (next: AuditListParams) => void;
   onReset: () => void;
 }
@@ -65,6 +66,7 @@ const SORT_OPTIONS = [
 export function AuditFilterBar({
   params,
   organizations,
+  actors = [],
   onChange,
   onReset,
 }: AuditFilterBarProps) {
@@ -194,6 +196,29 @@ export function AuditFilterBar({
               })
             }
           />
+
+          {actors.length > 0 && (
+            <Select
+              label="Actor"
+              aria-label="Filter by actor"
+              options={[
+                { value: "all", label: "All actors" },
+                ...actors.map((a) => ({
+                  value: String(a.id),
+                  label: a.fullName,
+                })),
+              ]}
+              value={String(params.actorUserId ?? "all")}
+              onChange={(e) => {
+                const raw = e.target.value;
+                onChange({
+                  ...params,
+                  actorUserId: raw === "all" ? "all" : Number(raw),
+                  page: 1,
+                });
+              }}
+            />
+          )}
 
           <Input
             label="From Date"
