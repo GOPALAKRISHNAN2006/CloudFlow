@@ -217,6 +217,11 @@ const AuditLogsPage = lazy(() =>
     default: mod.AuditLogsPage,
   }))
 );
+const SearchResultsPage = lazy(() =>
+  import("@/pages/search/SearchResultsPage").then((mod) => ({
+    default: mod.SearchResultsPage,
+  }))
+);
 const SettingsPage = lazy(() =>
   import("@/pages/settings").then((mod) => ({
     default: mod.SettingsPage,
@@ -705,6 +710,8 @@ export function App() {
               <Route path="notifications" element={<NotificationSettingsPage />} />
             </Route>
           </Route>
+
+          <Route path="/search" element={<SearchResultsPage />} />
 
           {/* System Settings: Workspace configuration (SUPER_ADMIN, ORG_ADMIN, MANAGER view-only) */}
           <Route

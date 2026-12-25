@@ -1,10 +1,12 @@
-import { Menu, Moon, PanelLeftClose, PanelLeftOpen, Search, Sun, X } from "lucide-react";
-import { useEffect, useRef } from "react";
+import { Menu, Moon, PanelLeftClose, PanelLeftOpen, Sun } from "lucide-react";
+import { useEffect, useState } from "react";
 
 import { Tooltip } from "@/components/common";
+import { CommandPalette } from "@/components/command-palette/CommandPalette";
 import { Breadcrumbs } from "@/components/layout/Breadcrumbs";
 import { NotificationMenu } from "@/components/layout/NotificationMenu";
 import { UserMenu } from "@/components/layout/UserMenu";
+import { GlobalSearch } from "@/components/search/GlobalSearch";
 import { useTheme } from "@/hooks/useTheme";
 import type { BreadcrumbItem } from "@/types/design";
 
@@ -26,13 +28,15 @@ export function Header({
   onSearchChange,
 }: HeaderProps) {
   const { theme, toggleTheme } = useTheme();
-  const searchInputRef = useRef<HTMLInputElement>(null);
+  const [commandPaletteOpen, setCommandPaletteOpen] = useState(false);
 
   useEffect(() => {
     const handleShortcut = (event: KeyboardEvent) => {
+      const target = event.target as HTMLElement | null;
+      if (target?.matches("input, textarea, [contenteditable='true']")) return;
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
         event.preventDefault();
-        searchInputRef.current?.focus();
+        setCommandPaletteOpen(true);
       }
     };
     window.addEventListener("keydown", handleShortcut);
@@ -76,35 +80,15 @@ export function Header({
 
       {/* Right: Search + Notification + Theme + UserMenu */}
       <div className="flex items-center gap-2.5">
-        <div className="relative hidden md:block md:w-64 lg:w-72">
-          <Search
-            className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-muted"
-            aria-hidden="true"
-          />
-          <input
-            ref={searchInputRef}
-            type="search"
-            value={searchQuery}
-            onChange={(e) => onSearchChange(e.target.value)}
-            placeholder="Search projects, tasks, incidents..."
-            aria-label="Search workspace"
-            className="h-9 w-full rounded-md border border-surface-border bg-surface-subtle/60 pl-9 pr-14 text-xs text-ink-primary placeholder:text-ink-muted transition-colors focus:border-brand-500 focus:bg-surface-card focus:outline-none focus:ring-2 focus:ring-brand-500/20"
-          />
-          {searchQuery ? (
-            <button
-              type="button"
-              onClick={() => onSearchChange("")}
-              aria-label="Clear search"
-              className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded p-0.5 text-ink-muted hover:text-ink-primary"
-            >
-              <X className="h-3.5 w-3.5" aria-hidden="true" />
-            </button>
-          ) : (
-            <kbd className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 rounded border border-surface-border bg-surface-card px-1.5 py-0.5 font-mono text-[10px] text-ink-muted">
-              Ctrl K
-            </kbd>
-          )}
-        </div>
+        <input
+          type="search"
+          value={searchQuery}
+          onChange={(event) => onSearchChange(event.target.value)}
+          aria-label="Search workspace"
+          className="sr-only"
+        />
+        <GlobalSearch />
+        <CommandPalette open={commandPaletteOpen} onClose={() => setCommandPaletteOpen(false)} />
 
         <NotificationMenu />
 
